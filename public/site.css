@@ -1,0 +1,571 @@
+/* Sugarloom Official Game Website — Aenrox Studios */
+:root {
+  --bg-deep: #1E0538;
+  --bg-mid: #3B0764;
+  --pink: #EC4899;
+  --pink-dark: #9D174D;
+  --gold: #FDE047;
+  --gold-dark: #CA8A04;
+  --green: #22C55E;
+  --green-dark: #15803D;
+  --blue: #38BDF8;
+  --cream: #FFF7ED;
+  --card-bg: rgba(33, 6, 62, 0.78);
+  --border-glow: rgba(253, 224, 71, 0.38);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(circle at top center, #581063 0%, #2B094D 45%, #16032B 100%);
+  color: #FFFFFF;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* ----- STICKY NAVBAR ----- */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(24, 4, 45, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 2px solid rgba(253, 224, 71, 0.3);
+  padding: 12px 24px;
+}
+
+.nav-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #FFF;
+}
+
+.nav-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 2px solid var(--gold);
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(253, 224, 71, 0.35);
+}
+
+.nav-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  background: linear-gradient(180deg, #FFFFFF 20%, #FDE047 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nav-studio {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: #FBCFE8;
+  text-transform: uppercase;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-links a {
+  color: #F3E8FF;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  transition: color 0.2s, transform 0.2s;
+}
+
+.nav-links a:hover {
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ----- GLOSSY 3D CANDY BUTTONS ----- */
+.btn-candy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 900;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-size: 15px;
+  color: #FFF;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s, box-shadow 0.14s, filter 0.14s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-candy:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn-candy:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-green {
+  background: linear-gradient(180deg, #4ADE80 0%, #16A34A 65%, #15803D 100%);
+  box-shadow: 0 6px 0 #14532D, 0 12px 28px rgba(34, 197, 94, 0.4), inset 0 3px 0 rgba(255,255,255,0.5);
+}
+
+.btn-pink {
+  background: linear-gradient(180deg, #F472B6 0%, #DB2777 65%, #9D174D 100%);
+  box-shadow: 0 6px 0 #701A3C, 0 12px 28px rgba(236, 72, 153, 0.4), inset 0 3px 0 rgba(255,255,255,0.5);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #FEF08A 0%, #EAB308 70%, #CA8A04 100%);
+  color: #451A03;
+  box-shadow: 0 5px 0 #854D0E, 0 10px 24px rgba(234, 179, 8, 0.35), inset 0 3px 0 rgba(255,255,255,0.7);
+}
+
+.btn-sm {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+/* ----- HERO SECTION ----- */
+.hero {
+  position: relative;
+  padding: 72px 24px 86px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(30, 5, 56, 0.65) 0%, rgba(43, 9, 77, 0.85) 70%, #1E0538 100%),
+    url('img/bg_chapter_1.jpg') center/cover no-repeat;
+  border-bottom: 2px solid rgba(253, 224, 71, 0.25);
+}
+
+.hero-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 44px;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(253, 224, 71, 0.16);
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 900;
+  line-height: 1.08;
+  margin-bottom: 18px;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.hero h1 span {
+  background: linear-gradient(180deg, #FEF08A 10%, #F472B6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-sub {
+  font-size: 17px;
+  color: #F3E8FF;
+  max-width: 540px;
+  margin-bottom: 28px;
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stat-chip {
+  background: rgba(18, 3, 38, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FDE047;
+}
+
+/* Hero Medallion & Orbiting 3D Candies */
+.hero-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+}
+
+.crest-ring {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  padding: 8px;
+  background: linear-gradient(135deg, #FDE047, #EC4899, #38BDF8);
+  box-shadow: 0 0 60px rgba(236, 72, 153, 0.55), 0 18px 40px rgba(0, 0, 0, 0.5);
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.crest-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #2B094D;
+}
+
+.float-candy {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  animation: floatBob 3.6s ease-in-out infinite;
+}
+
+.fc-1 { top: 10px; left: 18px; animation-delay: 0s; }
+.fc-2 { top: 20px; right: 14px; animation-delay: 0.7s; }
+.fc-3 { bottom: 24px; left: 10px; animation-delay: 1.4s; }
+.fc-4 { bottom: 14px; right: 18px; animation-delay: 2.1s; width: 82px; height: 82px; }
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-12px) rotate(6deg); }
+}
+
+/* ----- SECTIONS ----- */
+.section {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 72px 24px;
+}
+
+.section-head {
+  text-align: center;
+  margin-bottom: 42px;
+}
+
+.section-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #F472B6;
+  margin-bottom: 8px;
+}
+
+.section-head h2 {
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.section-head p {
+  color: #E9D5FF;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+/* ----- 4 REALMS GRID ----- */
+.realms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.realm-card {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  min-height: 290px;
+  border: 2px solid rgba(253, 224, 71, 0.32);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: transform 0.25s, border-color 0.25s;
+}
+
+.realm-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--gold);
+}
+
+.realm-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.realm-card:hover .realm-bg {
+  transform: scale(1.06);
+}
+
+.realm-scrim {
+  position: relative;
+  z-index: 2;
+  padding: 20px;
+  background: linear-gradient(180deg, transparent 0%, rgba(22, 3, 43, 0.86) 45%, rgba(22, 3, 43, 0.98) 100%);
+}
+
+.realm-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  background: rgba(253, 224, 71, 0.2);
+  color: var(--gold);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 8px;
+}
+
+.realm-scrim h3 {
+  font-size: 20px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.realm-scrim p {
+  font-size: 13px;
+  color: #E9D5FF;
+}
+
+/* ----- POWER-UPS & BLOCKERS ----- */
+.features-band {
+  background: rgba(18, 3, 38, 0.55);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.boosters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.booster-card {
+  background: var(--card-bg);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
+  padding: 22px 18px;
+  text-align: center;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.booster-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(253, 224, 71, 0.6);
+}
+
+.booster-card img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 8px 12px rgba(0,0,0,0.45));
+}
+
+.booster-card h3 {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.booster-card p {
+  font-size: 13px;
+  color: #E9D5FF;
+}
+
+/* ----- CLOUD SAVE & COMMUNITY BANNER ----- */
+.cloud-box {
+  background: linear-gradient(135deg, rgba(131, 24, 67, 0.72), rgba(59, 7, 100, 0.88));
+  border: 2px solid var(--border-glow);
+  border-radius: 28px;
+  padding: 40px 32px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+
+.cloud-list {
+  list-style: none;
+  margin: 18px 0 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.cloud-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.cloud-preview {
+  background: rgba(15, 3, 30, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 22px;
+  padding: 24px;
+  text-align: center;
+}
+
+.candy-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.candy-row img {
+  width: 44px;
+  height: 44px;
+}
+
+/* ----- FAQ ----- */
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.faq-item {
+  background: var(--card-bg);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.faq-item h4 {
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.faq-item p {
+  color: #E9D5FF;
+  font-size: 14px;
+}
+
+/* ----- FOOTER ----- */
+.footer {
+  background: #120224;
+  border-top: 2px solid rgba(253, 224, 71, 0.25);
+  padding: 48px 24px 28px;
+}
+
+.footer-grid {
+  max-width: 1180px;
+  margin: 0 auto 32px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 28px;
+}
+
+.footer h5 {
+  color: var(--gold);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  margin-bottom: 12px;
+}
+
+.footer a {
+  display: block;
+  color: #E9D5FF;
+  text-decoration: none;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.footer a:hover { color: var(--gold); }
+
+.footer-bottom {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #C4B5FD;
+}
+
+/* ----- RESPONSIVE ----- */
+@media (max-width: 900px) {
+  .hero-inner, .cloud-box { grid-template-columns: 1fr; text-align: center; }
+  .hero-sub { margin-left: auto; margin-right: auto; }
+  .hero-ctas, .hero-stats { justify-content: center; }
+  .nav-links { display: none; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 540px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .nav-actions .btn-gold { display: none; }
+}

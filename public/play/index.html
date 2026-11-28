@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SUGARLOOM — Aenrox Studios</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <!-- Dynamic Chapter Backdrop Layer -->
+  <div id="worldBackdrop" class="world-backdrop" aria-hidden="true"></div>
+  <div class="backdrop-vignette" aria-hidden="true"></div>
+  <!-- Full-screen Ambient Stardust & Confetti Canvas -->
+  <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- ===== CINEMATIC AENROX STUDIOS TITLE SCREEN ===== -->
+  <section id="screen-title" class="screen active">
+    <div class="title-sunburst" aria-hidden="true"></div>
+
+    <div class="studio-crest-wrap">
+      <div class="studio-pill">DEVELOPED BY</div>
+      <div class="studio-wordmark">AENROX STUDIOS</div>
+      <div class="studio-tagline">PUNE &bull; INTERACTIVE ENTERTAINMENT</div>
+    </div>
+
+    <div class="title-centerpiece">
+      <div class="title-crest-stage">
+        <img src="img/candy_0.png" alt="" class="orbit-candy o1">
+        <img src="img/candy_2.png" alt="" class="orbit-candy o2">
+        <img src="img/candy_4.png" alt="" class="orbit-candy o3">
+        <img src="img/color_bomb.png" alt="" class="orbit-candy o4">
+        <div class="title-crest-medallion">
+          <img src="img/hero_crest.jpg" alt="SUGARLOOM Royal Crest" class="hero-crest-img">
+        </div>
+      </div>
+
+      <h1 class="game-wordmark">SUGARLOOM</h1>
+      <div class="edition-badge">ROYAL KINGDOM &bull; 4 REALMS &bull; v2.4</div>
+    </div>
+
+    <div class="title-actions">
+      <button class="btn-candy btn-enter-kingdom" onclick="CandyGame.enterKingdom()">
+        <span class="btn-shine" aria-hidden="true"></span>
+        PLAY NOW ▶
+      </button>
+      <div class="title-quick-controls">
+        <button class="pill pill-icon" id="btnMusicTitle" onclick="CandyGame.toggleMusic()" aria-label="Toggle Music">🎵</button>
+        <button class="pill pill-account" id="btnAccountTitle" onclick="CandyGame.openAccountModal()">👤 Sign In / Save</button>
+        <button class="pill pill-icon" id="btnSoundTitle" onclick="CandyGame.toggleSound()" aria-label="Toggle Sound">🔊</button>
+      </div>
+      <div class="title-meta-row">
+        <span>40 Stages</span>
+        <span>&bull;</span>
+        <span>4 Worlds</span>
+        <span>&bull;</span>
+        <span>Cloud Save</span>
+      </div>
+    </div>
+
+    <div class="studio-legal">
+      &copy; 2026 Aenrox Studios. Pure Offline Match-3 Adventure.
+    </div>
+  </section>
+
+  <!-- ===== KINGDOM SAGA MAP SCREEN ===== -->
+  <section id="screen-map" class="screen">
+    <header class="map-header">
+      <div class="brand-lockup">
+        <div class="brand-badge">
+          <img src="img/candy_0.png" alt="">
+        </div>
+        <div>
+          <h1 class="brand-title">SUGARLOOM</h1>
+          <div class="brand-sub">Aenrox Studios &bull; Royal Kingdom</div>
+        </div>
+      </div>
+      <div class="wallet-pills">
+        <div class="pill pill-tokens" onclick="CandyGame.openAccountModal('shop')" title="Gold Tokens">🪙 <span id="mapTotalTokens">100</span></div>
+        <div class="pill pill-stars" title="Total Stars">★ <span id="mapTotalStars">0</span></div>
+        <button class="pill pill-account" id="btnAccountMap" onclick="CandyGame.openAccountModal()">👤</button>
+        <button class="pill pill-icon" id="btnMusicMap" onclick="CandyGame.toggleMusic()" aria-label="Toggle Music">🎵</button>
+        <button class="pill pill-icon" id="btnSoundMap" onclick="CandyGame.toggleSound()" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Featured Next Stage & Royal Daily Rush -->
+    <div class="hero-cards">
+      <div class="play-banner">
+        <div class="play-banner-info">
+          <span class="banner-tag" id="nextChapterTag">CHAPTER 1 &bull; NEXT STAGE</span>
+          <h2 id="nextLevelTitle">Level 1: Sugar Meadow</h2>
+          <p id="nextLevelDesc">Match 3 candies to beat the target score!</p>
+        </div>
+        <button class="btn-candy btn-play-hero" onclick="CandyGame.playNextLevel()">
+          <span class="btn-shine" aria-hidden="true"></span>
+          PLAY ▶
+        </button>
+      </div>
+
+      <div class="daily-banner" onclick="CandyGame.playDailyChallenge()">
+        <div class="daily-icon-wrap">
+          <img src="img/booster_bomb.png" alt="">
+        </div>
+        <div class="daily-left">
+          <span class="daily-badge">👑 ROYAL DAILY RUSH</span>
+          <div class="daily-title">Today's Kingdom Trial</div>
+          <div class="daily-sub">Bonus +2 Lollipop Hammers on victory!</div>
+        </div>
+        <div class="daily-arrow">▶</div>
+      </div>
+    </div>
+
+    <!-- Scrollable Winding Saga Path -->
+    <div class="map-section-title">
+      <span>SUGARLOOM Saga</span>
+      <span class="map-progress-label" id="mapProgressLabel">1 / 40 Unlocked</span>
+    </div>
+    <div id="levelGrid" class="level-grid-wrap"></div>
+
+    <!-- 3D Booster Inventory Strip -->
+    <footer class="map-footer">
+      <div class="inv-item"><img src="img/booster_hammer.png" alt=""><span><strong id="invHammer">3</strong></span></div>
+      <div class="inv-item"><img src="img/booster_swap.png" alt=""><span><strong id="invSwap">3</strong></span></div>
+      <div class="inv-item"><img src="img/booster_bomb.png" alt=""><span><strong id="invBomb">2</strong></span></div>
+      <div class="inv-studio">AENROX STUDIOS</div>
+    </footer>
+  </section>
+
+  <!-- ===== GAMEPLAY SCREEN ===== -->
+  <section id="screen-game" class="screen">
+    <header class="game-hud">
+      <div class="hud-top-row">
+        <button class="btn-circle" onclick="CandyGame.openPause()" aria-label="Pause">⏸</button>
+        <div class="hud-level-pill">
+          <span id="hudLevelLabel">LEVEL 1</span>
+        </div>
+        <div class="hud-right-btns">
+          <button class="btn-circle" id="btnVibeGame" onclick="CandyGame.toggleVibe()" aria-label="Haptics">📳</button>
+          <button class="btn-circle" id="btnMusicGame" onclick="CandyGame.toggleMusic()" aria-label="Music">🎵</button>
+          <button class="btn-circle" id="btnSoundGame" onclick="CandyGame.toggleSound()" aria-label="Sound">🔊</button>
+        </div>
+      </div>
+
+      <div class="hud-stats-row">
+        <div class="moves-card" id="movesCard">
+          <div class="moves-lbl">MOVES</div>
+          <div class="moves-val" id="hudMoves">20</div>
+        </div>
+
+        <div class="goals-card" id="hudGoals"></div>
+
+        <div class="score-card">
+          <div class="score-top">
+            <span class="score-lbl">SCORE</span>
+            <span class="score-val" id="hudScore">0</span>
+          </div>
+          <div class="star-bar-wrap">
+            <div class="star-bar-fill" id="starBarFill"></div>
+            <span class="star-marker m1" id="star1">★</span>
+            <span class="star-marker m2" id="star2">★</span>
+            <span class="star-marker m3" id="star3">★</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="board-stage">
+      <div id="boosterBanner" class="booster-banner" style="display:none;">
+        <span id="boosterBannerText">Tap any candy on the board!</span>
+        <button class="booster-cancel" onclick="CandyGame.cancelBooster()">Cancel</button>
+      </div>
+      <div class="board-frame" id="boardFrame">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+    </main>
+
+    <footer class="booster-bar">
+      <button class="booster-btn" id="btnBoosterHammer" onclick="CandyGame.activateBooster('hammer')">
+        <img src="img/booster_hammer.png" alt="" class="b-img">
+        <span class="b-name">Hammer</span>
+        <span class="b-count" id="countHammer">3</span>
+      </button>
+      <button class="booster-btn" id="btnBoosterSwap" onclick="CandyGame.activateBooster('swap')">
+        <img src="img/booster_swap.png" alt="" class="b-img">
+        <span class="b-name">Switch</span>
+        <span class="b-count" id="countSwap">3</span>
+      </button>
+      <button class="booster-btn" id="btnBoosterBomb" onclick="CandyGame.activateBooster('bomb')">
+        <img src="img/booster_bomb.png" alt="" class="b-img">
+        <span class="b-name">Star Bomb</span>
+        <span class="b-count" id="countBomb">2</span>
+      </button>
+      <button class="booster-btn" onclick="CandyGame.shuffleManual()">
+        <img src="img/booster_shuffle.png" alt="" class="b-img">
+        <span class="b-name">Shuffle</span>
+        <span class="b-count b-free">∞</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- ===== MODALS ===== -->
+  <div id="modalWin" class="modal-overlay" style="display:none;">
+    <div class="modal-card win-card">
+      <div class="modal-ribbon">SWEET VICTORY!</div>
+      <div class="win-stars" id="winStarsRow">
+        <span class="big-star">★</span>
+        <span class="big-star">★</span>
+        <span class="big-star">★</span>
+      </div>
+      <div class="win-score-box">
+        <div class="ws-lbl">FINAL SCORE</div>
+        <div class="ws-val" id="winScore">0</div>
+      </div>
+      <div class="win-reward" id="winRewardText">+1 Lollipop Hammer earned!</div>
+      <div class="modal-actions">
+        <button class="btn-candy btn-secondary" onclick="CandyGame.shareResult()">📤 Share</button>
+        <button class="btn-candy btn-primary" id="btnNextLevel" onclick="CandyGame.goNextLevel()">Next Level ▶</button>
+      </div>
+      <button class="btn-link" onclick="CandyGame.backToMap()">Back to Kingdom Map</button>
+    </div>
+  </div>
+
+  <div id="modalLose" class="modal-overlay" style="display:none;">
+    <div class="modal-card lose-card">
+      <div class="modal-ribbon lose-ribbon">OUT OF MOVES!</div>
+      <img src="img/candy_0.png" alt="" style="width:62px;height:62px;margin:10px auto 6px;display:block;filter:grayscale(0.35);">
+      <p class="lose-sub" id="loseReasonText">So close! Almost cleared all sweet targets.</p>
+      <div class="win-score-box">
+        <div class="ws-lbl">SCORE</div>
+        <div class="ws-val" id="loseScore">0</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-candy btn-primary" onclick="CandyGame.retryLevel()">↻ Try Again</button>
+        <button class="btn-candy btn-secondary" onclick="CandyGame.backToMap()">Map</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalPause" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-ribbon">GAME PAUSED</div>
+      <p style="color:#6B21A8;font-size:14px;font-weight:900;margin:10px 0 3px;" id="pauseLevelInfo">Level 1</p>
+      <p style="color:#9D174D;font-size:10px;font-weight:800;letter-spacing:0.8px;margin-bottom:14px;">AENROX STUDIOS &bull; SUGARLOOM</p>
+
+      <div class="pause-toggles">
+        <button class="pill pill-dark" id="btnMusicPause" onclick="CandyGame.toggleMusic()">🎵 Music</button>
+        <button class="pill pill-dark" id="btnSoundPause" onclick="CandyGame.toggleSound()">🔊 SFX</button>
+        <button class="pill pill-dark" id="btnVibePause" onclick="CandyGame.toggleVibe()">📳 Vibe</button>
+      </div>
+
+      <div class="modal-stack">
+        <button class="btn-candy btn-primary" onclick="CandyGame.closePause()">Resume Playing ▶</button>
+        <button class="btn-candy btn-secondary" onclick="CandyGame.openAccountModal('account', true)">👤 Account &amp; Shop</button>
+        <button class="btn-candy btn-secondary" onclick="CandyGame.restartFromPause()">↻ Restart Level</button>
+        <button class="btn-candy btn-danger" onclick="CandyGame.backToMap()">Exit to Kingdom Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ACCOUNT, TOKEN SHOP & ADMIN MODAL ===== -->
+  <div id="modalAccount" class="modal-overlay" style="display:none;">
+    <div class="modal-card modal-wide">
+      <div class="modal-ribbon">PLAYER ACCOUNT &amp; SHOP</div>
+
+      <div class="acc-tabs">
+        <button class="acc-tab active" id="tabBtnAccount" onclick="CandyGame.switchAccTab('account')">👤 Account</button>
+        <button class="acc-tab" id="tabBtnShop" onclick="CandyGame.switchAccTab('shop')">🪙 Shop</button>
+        <button class="acc-tab" id="tabBtnAdmin" onclick="CandyGame.switchAccTab('admin')">👑 Admin</button>
+      </div>
+
+      <!-- Tab 1: Account Login / Profile -->
+      <div id="tabAccount" class="acc-panel">
+        <div id="guestAuthBox">
+          <p class="acc-desc">Sign in or register to save your levels, stars &amp; tokens across phones and receive admin gifts.</p>
+          <input id="authUser" class="acc-input" type="text" placeholder="Username (e.g. vishwa99)" autocapitalize="none">
+          <input id="authPass" class="acc-input" type="password" placeholder="Password (min 4 chars)">
+          <input id="authName" class="acc-input" type="text" placeholder="Display Name (for new account)">
+          <div class="modal-actions" style="margin-top:8px;">
+            <button class="btn-candy btn-primary" onclick="CandyGame.loginAccount()">Sign In</button>
+            <button class="btn-candy btn-secondary" onclick="CandyGame.registerAccount()">Create Acc</button>
+          </div>
+        </div>
+
+        <div id="loggedInBox" style="display:none;">
+          <div class="acc-profile-card">
+            <div class="acc-profile-name" id="accProfileName">Player</div>
+            <div class="acc-profile-sub" id="accProfileMeta">Synced with Cloud</div>
+            <div class="acc-profile-stats">
+              <span>🪙 <strong id="accTokensVal">0</strong></span>
+              <span>★ <strong id="accStarsVal">0</strong></span>
+              <span>Stage <strong id="accStageVal">1</strong>/40</span>
+            </div>
+          </div>
+          <div class="modal-actions" style="margin-top:10px;">
+            <button class="btn-candy btn-primary" onclick="CandyGame.syncNow(true)">↻ Sync &amp; Gifts</button>
+            <button class="btn-candy btn-danger" onclick="CandyGame.logoutAccount()">Sign Out</button>
+          </div>
+        </div>
+
+        <details class="server-config-box">
+          <summary>⚙️ Server Connection</summary>
+          <input id="serverUrlInput" class="acc-input" type="url" placeholder="https://your-server.run.app" style="margin-top:8px;">
+          <button class="btn-candy btn-secondary" style="margin-top:6px;padding:7px 14px;font-size:12px;" onclick="CandyGame.saveServerUrl()">Save Server URL</button>
+        </details>
+
+        <div id="accStatusMsg" class="acc-status"></div>
+      </div>
+
+      <!-- Tab 2: Token Booster Shop -->
+      <div id="tabShop" class="acc-panel" style="display:none;">
+        <div class="shop-balance">Balance: 🪙 <strong id="shopTokensVal">100</strong> Tokens</div>
+        <div class="shop-list">
+          <div class="shop-row">
+            <img src="img/booster_hammer.png" alt="">
+            <div class="shop-info">
+              <div class="shop-title">Lollipop Hammer</div>
+              <div class="shop-sub">Smash any candy or blocker</div>
+            </div>
+            <button class="btn-candy btn-primary shop-buy-btn" onclick="CandyGame.buyShopItem('hammer')">50 🪙</button>
+          </div>
+          <div class="shop-row">
+            <img src="img/booster_swap.png" alt="">
+            <div class="shop-info">
+              <div class="shop-title">Free Switch</div>
+              <div class="shop-sub">Swap any 2 adjacent tiles</div>
+            </div>
+            <button class="btn-candy btn-primary shop-buy-btn" onclick="CandyGame.buyShopItem('swap')">50 🪙</button>
+          </div>
+          <div class="shop-row">
+            <img src="img/booster_bomb.png" alt="">
+            <div class="shop-info">
+              <div class="shop-title">Rainbow Star Bomb</div>
+              <div class="shop-sub">Turn any tile into a Color Bomb</div>
+            </div>
+            <button class="btn-candy btn-primary shop-buy-btn" onclick="CandyGame.buyShopItem('bomb')">80 🪙</button>
+          </div>
+        </div>
+        <div id="shopStatusMsg" class="acc-status"></div>
+      </div>
+
+      <!-- Tab 3: In-App Admin Dashboard -->
+      <div id="tabAdmin" class="acc-panel" style="display:none;">
+        <div id="adminAuthGate">
+          <p class="acc-desc">Aenrox Studios Admin Access — inspect player accounts and gift free tokens or boosters.</p>
+          <input id="inAppAdminKey" class="acc-input" type="password" placeholder="Admin Secret Key">
+          <button class="btn-candy btn-primary" style="width:100%;margin-top:8px;" onclick="CandyGame.unlockInAppAdmin()">Unlock Admin Panel</button>
+        </div>
+
+        <div id="inAppAdminBody" style="display:none;">
+          <div class="admin-toolbar">
+            <input id="adminSearchInput" class="acc-input" type="text" placeholder="Search username..." oninput="CandyGame.loadInAppAdminUsers()" style="margin:0;">
+            <button class="btn-candy btn-secondary" style="padding:8px 12px;font-size:12px;" onclick="CandyGame.adminBroadcastAll()">🎁 Gift All</button>
+          </div>
+          <div id="inAppUsersList" class="admin-users-list"></div>
+        </div>
+        <div id="adminStatusMsg" class="acc-status"></div>
+      </div>
+
+      <button class="btn-link" onclick="CandyGame.closeAccountModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- ===== GIFT RECEIVED CELEBRATION MODAL ===== -->
+  <div id="modalGift" class="modal-overlay" style="display:none;">
+    <div class="modal-card win-card">
+      <div class="modal-ribbon">🎁 GIFT RECEIVED!</div>
+      <img src="img/booster_bomb.png" alt="" style="width:74px;height:74px;margin:12px auto 6px;display:block;">
+      <div id="giftDetailsBox" class="win-score-box" style="font-size:13px;font-weight:800;line-height:1.5;"></div>
+      <button class="btn-candy btn-primary" style="width:100%;margin-top:10px;" onclick="CandyGame.closeGiftModal()">Awesome! Claim Now</button>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
