@@ -1,7 +1,7 @@
 {
-  "name": "glazeborne-backend",
+  "name": "sugarloom-backend",
   "version": "2.1.0",
-  "description": "Glazeborne Player Accounts, Cloud Progress Sync & Admin Gift Backend (Aenrox Studios)",
+  "description": "Sugarloom Player Accounts, Cloud Progress Sync & Admin Gift Backend (Aenrox Studios)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
