@@ -4,7 +4,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Candy Pop Admin — Aenrox Studios</title>
+  <title>Glazeborne Admin — Aenrox Studios</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -62,7 +62,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
     <div class="header">
       <div>
         <div class="title">👑 AENROX ADMIN PORTAL</div>
-        <div class="sub">CANDY POP PLAYER ACCOUNTS &amp; FREE TOKEN GIFTS</div>
+        <div class="sub">GLAZEBORNE PLAYER ACCOUNTS &amp; FREE TOKEN GIFTS</div>
       </div>
       <div id="storageBadge" class="pill">Connected</div>
     </div>
@@ -103,7 +103,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
   </div>
 
   <script>
-    let adminKey = localStorage.getItem('candypop_admin_key') || '';
+    let adminKey = localStorage.getItem('glazeborne_admin_key') || '';
     if (adminKey) {
       document.getElementById('adminKeyInput').value = adminKey;
       unlockAdmin();
@@ -117,7 +117,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         document.getElementById('loginErr').textContent = 'Invalid admin secret key.';
         return;
       }
-      localStorage.setItem('candypop_admin_key', adminKey);
+      localStorage.setItem('glazeborne_admin_key', adminKey);
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('adminBody').style.display = 'block';
       const data = await res.json();

@@ -4,11 +4,11 @@ const path = require('path');
 /**
  * Dual-mode storage adapter:
  * - Uses Google Cloud Firestore automatically when running on Cloud Run / GCP with Firestore available.
- * - Falls back seamlessly to atomic local JSON persistence (data/candypop-db.json) for Render or local dev.
+ * - Falls back seamlessly to atomic local JSON persistence (data/glazeborne-db.json) for Render or local dev.
  */
 function createStorage() {
   const dataDir = path.join(__dirname, 'data');
-  const dbPath = path.join(dataDir, 'candypop-db.json');
+  const dbPath = path.join(dataDir, 'glazeborne-db.json');
 
   let firestore = null;
   let mode = 'json';
@@ -56,7 +56,7 @@ function createStorage() {
         ignoreUndefinedProperties: true
       });
       // Quick connectivity probe
-      await db.collection('candypop_users').limit(1).get();
+      await db.collection('glazeborne_users').limit(1).get();
       firestore = db;
       mode = 'firestore';
       console.log('Storage initialized: Google Cloud Firestore');
@@ -73,7 +73,7 @@ function createStorage() {
 
   async function getUser(usernameKey) {
     if (mode === 'firestore' && firestore) {
-      const snap = await firestore.collection('candypop_users').doc(usernameKey).get();
+      const snap = await firestore.collection('glazeborne_users').doc(usernameKey).get();
       return snap.exists ? snap.data() : null;
     }
     return usersCache.get(usernameKey) || null;
@@ -81,7 +81,7 @@ function createStorage() {
 
   async function saveUser(usernameKey, userDoc) {
     if (mode === 'firestore' && firestore) {
-      await firestore.collection('candypop_users').doc(usernameKey).set(userDoc);
+      await firestore.collection('glazeborne_users').doc(usernameKey).set(userDoc);
       return userDoc;
     }
     usersCache.set(usernameKey, userDoc);
@@ -91,7 +91,7 @@ function createStorage() {
 
   async function listUsers() {
     if (mode === 'firestore' && firestore) {
-      const snap = await firestore.collection('candypop_users').get();
+      const snap = await firestore.collection('glazeborne_users').get();
       return snap.docs.map(d => d.data());
     }
     return Array.from(usersCache.values());

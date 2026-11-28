@@ -9,7 +9,7 @@ app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
 const PORT = process.env.PORT || 8080;
-const JWT_SECRET = process.env.JWT_SECRET || 'candypop-aenrox-studios-jwt-key-2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'glazeborne-aenrox-studios-jwt-key-2026';
 const ADMIN_SECRET = process.env.ADMIN_SECRET || 'aenrox2026';
 
 const SHOP_PRICES = {
@@ -151,7 +151,7 @@ app.get('/health', async (_req, res) => {
   const all = await storage.listUsers();
   res.json({
     ok: true,
-    service: 'candypop-accounts-backend',
+    service: 'glazeborne-accounts-backend',
     storage: storage.getMode(),
     usersCount: all.length
   });
@@ -195,7 +195,7 @@ app.post('/api/auth/register', async (req, res) => {
         id: 'welcome_' + Date.now(),
         addTokens: 50,
         addHammer: 1,
-        message: 'Welcome to Candy Pop Cloud Save! +50 Bonus Tokens & +1 Hammer!',
+        message: 'Welcome to Glazeborne Cloud Save! +50 Bonus Tokens & +1 Hammer!',
         at: now
       }],
       createdAt: now,
@@ -393,6 +393,6 @@ app.post('/api/admin/users/:username/reset-password', requireAdmin, async (req, 
 
 storage.init().then((mode) => {
   app.listen(PORT, () => {
-    console.log(`Candy Pop Accounts & Admin backend (${mode}) listening on port ${PORT}`);
+    console.log(`Glazeborne Accounts & Admin backend (${mode}) listening on port ${PORT}`);
   });
 });

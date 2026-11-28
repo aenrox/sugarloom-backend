@@ -1,7 +1,7 @@
 {
-  "name": "candypop-backend",
+  "name": "glazeborne-backend",
   "version": "2.1.0",
-  "description": "Candy Pop Player Accounts, Cloud Progress Sync & Admin Gift Backend (Aenrox Studios)",
+  "description": "Glazeborne Player Accounts, Cloud Progress Sync & Admin Gift Backend (Aenrox Studios)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
