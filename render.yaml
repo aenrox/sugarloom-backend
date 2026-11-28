@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: candypop-accounts
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 20.10.0
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_SECRET
+        value: aenrox2026
