@@ -2,14 +2,16 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Dual-mode storage adapter:
- * - Uses Google Cloud Firestore automatically when running on Cloud Run / GCP with Firestore available.
- * - Falls back seamlessly to atomic local JSON persistence (data/sugarloom-db.json) for Render or local dev.
+ * Tri-mode storage adapter:
+ * 1. PostgreSQL (DATABASE_URL) — permanent cloud persistence on Render / any host.
+ * 2. Google Cloud Firestore — automatic when running on Cloud Run / GCP.
+ * 3. Atomic local JSON persistence (data/sugarloom-db.json) — local dev fallback.
  */
 function createStorage() {
   const dataDir = path.join(__dirname, 'data');
   const dbPath = path.join(dataDir, 'sugarloom-db.json');
 
+  let pgPool = null;
   let firestore = null;
   let mode = 'json';
   let usersCache = new Map();
@@ -42,6 +44,32 @@ function createStorage() {
 
   async function init() {
     loadJson();
+
+    // 1. PostgreSQL if DATABASE_URL is configured (Render Postgres / Neon / Supabase)
+    if (process.env.DATABASE_URL) {
+      try {
+        const { Pool } = require('pg');
+        const pool = new Pool({
+          connectionString: process.env.DATABASE_URL,
+          ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
+        });
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS sugarloom_users (
+            username TEXT PRIMARY KEY,
+            doc JSONB NOT NULL,
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+          )
+        `);
+        pgPool = pool;
+        mode = 'postgres';
+        console.log('Storage initialized: PostgreSQL');
+        return mode;
+      } catch (err) {
+        console.warn('PostgreSQL unavailable, falling back:', err.message);
+      }
+    }
+
+    // 2. Google Cloud Firestore if running on GCP
     const shouldTryFirestore = Boolean(
       process.env.USE_FIRESTORE === '1' ||
       process.env.K_SERVICE ||
@@ -55,7 +83,6 @@ function createStorage() {
         projectId: process.env.GOOGLE_CLOUD_PROJECT || undefined,
         ignoreUndefinedProperties: true
       });
-      // Quick connectivity probe
       await db.collection('sugarloom_users').limit(1).get();
       firestore = db;
       mode = 'firestore';
@@ -72,6 +99,10 @@ function createStorage() {
   }
 
   async function getUser(usernameKey) {
+    if (mode === 'postgres' && pgPool) {
+      const { rows } = await pgPool.query('SELECT doc FROM sugarloom_users WHERE username = $1', [usernameKey]);
+      return rows[0] ? rows[0].doc : null;
+    }
     if (mode === 'firestore' && firestore) {
       const snap = await firestore.collection('sugarloom_users').doc(usernameKey).get();
       return snap.exists ? snap.data() : null;
@@ -80,6 +111,15 @@ function createStorage() {
   }
 
   async function saveUser(usernameKey, userDoc) {
+    if (mode === 'postgres' && pgPool) {
+      await pgPool.query(
+        `INSERT INTO sugarloom_users (username, doc, updated_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (username) DO UPDATE SET doc = EXCLUDED.doc, updated_at = NOW()`,
+        [usernameKey, JSON.stringify(userDoc)]
+      );
+      return userDoc;
+    }
     if (mode === 'firestore' && firestore) {
       await firestore.collection('sugarloom_users').doc(usernameKey).set(userDoc);
       return userDoc;
@@ -90,6 +130,10 @@ function createStorage() {
   }
 
   async function listUsers() {
+    if (mode === 'postgres' && pgPool) {
+      const { rows } = await pgPool.query('SELECT doc FROM sugarloom_users');
+      return rows.map(r => r.doc);
+    }
     if (mode === 'firestore' && firestore) {
       const snap = await firestore.collection('sugarloom_users').get();
       return snap.docs.map(d => d.data());

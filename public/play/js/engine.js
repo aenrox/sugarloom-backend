@@ -68,13 +68,48 @@ const CandyGame = (() => {
 
   const DEFAULT_SERVER_URL = 'https://sugarloom.aenrox.com';
 
+  function getStore(key) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null && v !== '') return v;
+    } catch (_) {}
+    try {
+      if (window.CandyBridge && window.CandyBridge.loadState) {
+        const nv = window.CandyBridge.loadState(key);
+        if (nv) {
+          try { localStorage.setItem(key, nv); } catch (_) {}
+          return nv;
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function setStore(key, val) {
+    try { localStorage.setItem(key, val); } catch (_) {}
+    try {
+      if (window.CandyBridge && window.CandyBridge.saveState) {
+        window.CandyBridge.saveState(key, String(val));
+      }
+    } catch (_) {}
+  }
+
+  function delStore(key) {
+    try { localStorage.removeItem(key); } catch (_) {}
+    try {
+      if (window.CandyBridge && window.CandyBridge.saveState) {
+        window.CandyBridge.saveState(key, '');
+      }
+    } catch (_) {}
+  }
+
   // Persistent Player Save State
   let save = loadSave();
   let viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil((save.unlocked || 1) / 40)));
-  let vibeEnabled = localStorage.getItem('sugarloom_vibe') !== '0';
-  let authToken = localStorage.getItem('sugarloom_auth_token') || '';
-  let authUser = localStorage.getItem('sugarloom_auth_user') || '';
-  let inAppAdminKey = localStorage.getItem('sugarloom_admin_key') || '';
+  let vibeEnabled = getStore('sugarloom_vibe') !== '0';
+  let authToken = getStore('sugarloom_auth_token') || '';
+  let authUser = getStore('sugarloom_auth_user') || '';
+  let inAppAdminKey = getStore('sugarloom_admin_key') || '';
   let modalPausedGame = false;
 
   // Canvas & Layout
@@ -127,7 +162,7 @@ const CandyGame = (() => {
   // ----------------- STORAGE -----------------
   function loadSave() {
     try {
-      const raw = localStorage.getItem('sugarloom_save_v1');
+      const raw = getStore('sugarloom_save_v1');
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
@@ -161,9 +196,7 @@ const CandyGame = (() => {
   }
 
   function persistSave() {
-    try {
-      localStorage.setItem('sugarloom_save_v1', JSON.stringify(save));
-    } catch (_) {}
+    setStore('sugarloom_save_v1', JSON.stringify(save));
   }
 
   // ----------------- HAPTICS BRIDGE -----------------
@@ -714,6 +747,7 @@ const CandyGame = (() => {
     if (activeBooster === 'swap') {
       save.boosters.swap = Math.max(0, save.boosters.swap - 1);
       persistSave();
+      if (authToken) syncWithCloud(false);
       activeBooster = null;
       updateBoosterUI();
 
@@ -1185,6 +1219,7 @@ const CandyGame = (() => {
       busy = true;
       save.boosters.hammer = Math.max(0, save.boosters.hammer - 1);
       persistSave();
+      if (authToken) syncWithCloud(false);
       activeBooster = null;
       updateBoosterUI();
 
@@ -1199,6 +1234,7 @@ const CandyGame = (() => {
     } else if (type === 'bomb' && grid[r][c] && !choco[r][c] && !locks[r][c]) {
       save.boosters.bomb = Math.max(0, save.boosters.bomb - 1);
       persistSave();
+      if (authToken) syncWithCloud(false);
       activeBooster = null;
       updateBoosterUI();
 
@@ -2053,7 +2089,7 @@ const CandyGame = (() => {
     save.boosters = user.boosters || save.boosters;
     save.tokens = user.tokens ?? save.tokens;
     viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil(save.unlocked / 40)));
-    localStorage.setItem('sugarloom_display_name', user.displayName || user.username);
+    setStore('sugarloom_display_name', user.displayName || user.username);
     persistSave();
     renderMap();
     updateBoosterUI();
@@ -2272,8 +2308,8 @@ const CandyGame = (() => {
         if (!res.ok) throw new Error(data.error || 'Login failed');
         authToken = data.token;
         authUser = data.user.username;
-        localStorage.setItem('sugarloom_auth_token', authToken);
-        localStorage.setItem('sugarloom_auth_user', authUser);
+        setStore('sugarloom_auth_token', authToken);
+        setStore('sugarloom_auth_user', authUser);
         applyCloudUserDoc(data.user);
         setStatus('accStatusMsg', 'Signed in & synced!');
       } catch (err) {
@@ -2299,8 +2335,8 @@ const CandyGame = (() => {
         if (!res.ok) throw new Error(data.error || 'Registration failed');
         authToken = data.token;
         authUser = data.user.username;
-        localStorage.setItem('sugarloom_auth_token', authToken);
-        localStorage.setItem('sugarloom_auth_user', authUser);
+        setStore('sugarloom_auth_token', authToken);
+        setStore('sugarloom_auth_user', authUser);
         applyCloudUserDoc(data.user);
         setStatus('accStatusMsg', 'Account created & saved!');
       } catch (err) {
@@ -2309,9 +2345,9 @@ const CandyGame = (() => {
     },
     logoutAccount() {
       authToken = ''; authUser = '';
-      localStorage.removeItem('sugarloom_auth_token');
-      localStorage.removeItem('sugarloom_auth_user');
-      localStorage.removeItem('sugarloom_display_name');
+      delStore('sugarloom_auth_token');
+      delStore('sugarloom_auth_user');
+      delStore('sugarloom_display_name');
       refreshAccountUI();
       setStatus('accStatusMsg', 'Signed out (local progress kept).');
     },
