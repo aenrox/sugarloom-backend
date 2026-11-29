@@ -79,7 +79,7 @@ function sanitizeSavePayload(save = {}) {
     }
   }
   return {
-    unlocked: Math.max(1, Math.min(40, Math.floor(Number(save.unlocked) || 1))),
+    unlocked: Math.max(1, Math.min(1000, Math.floor(Number(save.unlocked) || 1))),
     stars,
     bestScores,
     boosters: {
@@ -335,7 +335,7 @@ function applyGiftToDoc(doc, body) {
   const addHammer = Math.max(0, Math.floor(Number(body.addHammer) || 0));
   const addSwap = Math.max(0, Math.floor(Number(body.addSwap) || 0));
   const addBomb = Math.max(0, Math.floor(Number(body.addBomb) || 0));
-  const setUnlocked = body.setUnlocked ? Math.max(1, Math.min(40, Math.floor(Number(body.setUnlocked)))) : null;
+  const setUnlocked = body.setUnlocked ? Math.max(1, Math.min(1000, Math.floor(Number(body.setUnlocked)))) : null;
   const message = String(body.message || 'Free gift from Aenrox Studios Admin!').slice(0, 140);
 
   doc.tokens = Math.max(0, (doc.tokens || 0) + addTokens);

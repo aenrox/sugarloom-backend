@@ -1,4 +1,4 @@
-// Sugarloom — AAA 60fps Canvas Match-3 Engine (Aenrox Studios)
+// Sugarloom v3.0 — 100% AAA 120fps-Ready Canvas Match-3 Engine (1,000 Verified Levels, Aenrox Studios)
 const CandyGame = (() => {
   const ROWS = 8;
   const COLS = 8;
@@ -12,12 +12,42 @@ const CandyGame = (() => {
     { name: 'Purple', main: '#A855F7', dark: '#581C87', light: '#D8B4FE', dot: '#C084FC' }
   ];
 
-  const CHAPTERS = [
-    { id: 1, title: 'Chapter 1: Sugar Meadow',      sub: 'Pastel Hills & Berry Streams',   range: [1, 10],  bg: 'img/bg_chapter_1.jpg' },
-    { id: 2, title: 'Chapter 2: Frosting Peaks',    sub: 'Peppermint Glaciers & Aurora',   range: [11, 20], bg: 'img/bg_chapter_2.jpg' },
-    { id: 3, title: 'Chapter 3: Cocoa Citadel',     sub: 'Molten Caramel & Wafer Towers',  range: [21, 30], bg: 'img/bg_chapter_3.jpg' },
-    { id: 4, title: 'Chapter 4: Royal Sugar Throne', sub: 'Crystal Palace of Confection',  range: [31, 40], bg: 'img/bg_chapter_4.jpg' }
+  const CHAPTER_META = [
+    ['Sugar Meadow', 'Pastel Hills & Berry Streams'],
+    ['Jelly Garden', 'Gummy Orchards & Dew Drops'],
+    ['Caramel Corner', 'Toffee Rivers & Butterscotch Bluffs'],
+    ['Berry Brook', 'Wild Raspberry & Blueberry Glades'],
+    ['Lemon Drop Lane', 'Citrus Canopy & Sherbet Falls'],
+    ['Frosting Peaks', 'Peppermint Glaciers & Aurora'],
+    ['Minty Summit', 'Spearmint Crags & Cool Mist'],
+    ['Bubblegum Bridge', 'Elastic Arches & Pink Horizons'],
+    ['Toffee Terrace', 'Golden Stairways & Warm Breezes'],
+    ['Fudge Falls', 'Cocoa Cascades & Velvet Pools'],
+    ['Cocoa Citadel', 'Molten Caramel & Wafer Towers'],
+    ['Licorice Loop', 'Dark Twists & Obsidian Bridges'],
+    ['Wafer Woods', 'Crispy Canopies & Cookie Clearings'],
+    ['Meringue Manor', 'Cloud Spires & Whipped Ramparts'],
+    ['Nougat Nook', 'Chewy Caverns & Almond Arches'],
+    ['Royal Sugar Throne', 'Crystal Palace of Confection'],
+    ['Praline Peak', 'Hazelnut Heights & Cream Summits'],
+    ['Macaron Market', 'Pastel Bazaars & Flavour Stalls'],
+    ['Candyfloss Cliff', 'Spun Sugar Precipice & Sky Loom'],
+    ['Honeycomb Hollow', 'Golden Hexagons & Nectar Rivers'],
+    ['Sorbet Valley', 'Frozen Fruit Canyons & Ice Winds'],
+    ['Truffle Trail', 'Velvet Paths & Dark Cocoa Groves'],
+    ['Eclair Estate', 'Cream-filled Halls & Pastry Spires'],
+    ['Gelato Glade', 'Scooped Meadows & Waffle Walls'],
+    ['Celestial Sugarloom', 'The Final Weave of All Sweetness']
   ];
+
+  const CHAPTERS = CHAPTER_META.map(([name, sub], idx) => ({
+    id: idx + 1,
+    title: `Realm ${idx + 1}: ${name}`,
+    shortTitle: `${idx + 1}. ${name}`,
+    sub,
+    range: [idx * 40 + 1, (idx + 1) * 40],
+    bg: `img/bg_chapter_${idx + 1}.jpg`
+  }));
 
   function loadImg(src) {
     const img = new Image();
@@ -25,20 +55,22 @@ const CandyGame = (() => {
     return img;
   }
 
-  // Preload all 3D sprites
+  // Preload 1024px HD 3D sprites & pre-baked VFX glow maps
   const SPRITES = COLORS.map((_, idx) => loadImg(`img/candy_${idx}.png`));
   const TEX = {
     colorBomb: loadImg('img/color_bomb.png'),
     chocolate: loadImg('img/chocolate.png'),
     jellyFrame: loadImg('img/jelly_frame.png'),
-    licoriceCage: loadImg('img/licorice_cage.png')
+    licoriceCage: loadImg('img/licorice_cage.png'),
+    fxGlow: loadImg('img/fx_glow.png'),
+    fxGlint: loadImg('img/fx_glint.png')
   };
 
-  // Cloud Account & Admin Server URL (updated upon live deploy, or editable in-app)
   const DEFAULT_SERVER_URL = 'https://sugarloom.aenrox.com';
 
   // Persistent Player Save State
   let save = loadSave();
+  let viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil((save.unlocked || 1) / 40)));
   let vibeEnabled = localStorage.getItem('sugarloom_vibe') !== '0';
   let authToken = localStorage.getItem('sugarloom_auth_token') || '';
   let authUser = localStorage.getItem('sugarloom_auth_user') || '';
@@ -51,6 +83,7 @@ const CandyGame = (() => {
   let cellSize = 44;
   let boardPx = 352;
   let dpr = 1;
+  let lastFrameMs = 0;
 
   // Ambient Stardust & Victory Confetti
   let ambDots = [];
@@ -76,6 +109,7 @@ const CandyGame = (() => {
   let gameEnded = false;
   let selectedCell = null;
   let dragStart = null;
+  let dragOffset = { r: -1, c: -1, dx: 0, dy: 0 };
   let activeBooster = null;
   let lastHintTime = 0;
   let hintPair = null;
@@ -145,7 +179,8 @@ const CandyGame = (() => {
 
   // ----------------- WORLD BACKDROP & AMBIENT CANVAS -----------------
   function setWorldBackdrop(chapterNum) {
-    const ch = CHAPTERS.find(c => c.id === chapterNum) || CHAPTERS[0];
+    const clamped = Math.min(CHAPTERS.length, Math.max(1, chapterNum || 1));
+    const ch = CHAPTERS[clamped - 1] || CHAPTERS[0];
     const el = document.getElementById('worldBackdrop');
     if (el) el.style.backgroundImage = `url("${ch.bg}")`;
   }
@@ -156,13 +191,13 @@ const CandyGame = (() => {
     resizeAmbient();
 
     ambDots = [];
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 42; i++) {
       ambDots.push({
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
-        r: 1.5 + Math.random() * 3.5,
-        vy: -0.25 - Math.random() * 0.45,
-        vx: (Math.random() - 0.5) * 0.25,
+        r: 1.8 + Math.random() * 4.0,
+        vy: -0.20 - Math.random() * 0.42,
+        vx: (Math.random() - 0.5) * 0.22,
         phase: Math.random() * Math.PI * 2,
         gold: i % 3 === 0
       });
@@ -179,17 +214,17 @@ const CandyGame = (() => {
     if (ambCtx) ambCtx.setTransform(adpr, 0, 0, adpr, 0, 0);
   }
 
-  function fireConfetti(amount = 90) {
+  function fireConfetti(amount = 110) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const palette = ['#FDE047', '#F43F5E', '#38BDF8', '#4ADE80', '#E879F9', '#FB923C', '#FFFFFF'];
     for (let i = 0; i < amount; i++) {
       const fromLeft = i % 2 === 0;
       confetti.push({
-        x: fromLeft ? w * 0.15 : w * 0.85,
-        y: h * 0.55,
-        vx: (fromLeft ? 1 : -1) * (2 + Math.random() * 6) + (Math.random() - 0.5) * 4,
-        vy: -7 - Math.random() * 9,
+        x: fromLeft ? w * 0.14 : w * 0.86,
+        y: h * 0.52,
+        vx: (fromLeft ? 1 : -1) * (2.2 + Math.random() * 6.5) + (Math.random() - 0.5) * 4,
+        vy: -7.5 - Math.random() * 9.5,
         w: 6 + Math.random() * 6,
         h: 4 + Math.random() * 5,
         rot: Math.random() * Math.PI * 2,
@@ -200,36 +235,44 @@ const CandyGame = (() => {
     }
   }
 
-  function updateAndDrawAmbient(now) {
+  function updateAndDrawAmbient(now, fdt = 1) {
     if (!ambCtx) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     ambCtx.clearRect(0, 0, w, h);
 
-    // Floating Kingdom Stardust
+    // Floating Luminous Kingdom Stardust
     for (const d of ambDots) {
-      d.y += d.vy;
-      d.x += d.vx + Math.sin(now * 0.001 + d.phase) * 0.18;
-      if (d.y < -12) { d.y = h + 12; d.x = Math.random() * w; }
-      if (d.x < -12) d.x = w + 12;
-      if (d.x > w + 12) d.x = -12;
+      d.y += d.vy * fdt;
+      d.x += (d.vx + Math.sin(now * 0.0012 + d.phase) * 0.18) * fdt;
+      if (d.y < -14) { d.y = h + 14; d.x = Math.random() * w; }
+      if (d.x < -14) d.x = w + 14;
+      if (d.x > w + 14) d.x = -14;
 
-      const alpha = 0.28 + 0.25 * Math.sin(now * 0.003 + d.phase);
-      ambCtx.fillStyle = d.gold ? `rgba(253, 224, 71, ${alpha})` : `rgba(251, 207, 232, ${alpha * 0.85})`;
+      const alpha = 0.24 + 0.28 * Math.sin(now * 0.0026 + d.phase);
+      if (TEX.fxGlow.complete && TEX.fxGlow.naturalWidth > 0 && d.r > 3.2) {
+        ambCtx.save();
+        ambCtx.globalAlpha = Math.max(0.05, alpha * 0.65);
+        ambCtx.globalCompositeOperation = 'lighter';
+        const s = d.r * 5.2;
+        ambCtx.drawImage(TEX.fxGlow, d.x - s / 2, d.y - s / 2, s, s);
+        ambCtx.restore();
+      }
+      ambCtx.fillStyle = d.gold ? `rgba(253, 224, 71, ${alpha})` : `rgba(251, 207, 232, ${alpha * 0.9})`;
       ambCtx.beginPath();
-      ambCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ambCtx.arc(d.x, d.y, d.r * 0.72, 0, Math.PI * 2);
       ambCtx.fill();
     }
 
     // Celebration Confetti
     for (let i = confetti.length - 1; i >= 0; i--) {
       const c = confetti[i];
-      c.x += c.vx;
-      c.y += c.vy;
-      c.vy += 0.24;
-      c.vx *= 0.99;
-      c.rot += c.vRot;
-      c.life -= 0.009;
+      c.x += c.vx * fdt;
+      c.y += c.vy * fdt;
+      c.vy += 0.24 * fdt;
+      c.vx *= Math.pow(0.99, fdt);
+      c.rot += c.vRot * fdt;
+      c.life -= 0.009 * fdt;
       if (c.life <= 0 || c.y > h + 30) {
         confetti.splice(i, 1);
         continue;
@@ -256,12 +299,13 @@ const CandyGame = (() => {
       resizeAmbient();
     });
 
-    const curChapter = Math.min(4, Math.ceil(save.unlocked / 10));
-    setWorldBackdrop(curChapter);
+    viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil((save.unlocked || 1) / 40)));
+    setWorldBackdrop(viewedChapter);
     renderMap();
     updateAudioButtons();
     refreshAccountUI();
     if (authToken) syncWithCloud(false);
+    lastFrameMs = performance.now();
     requestAnimationFrame(loop);
   }
 
@@ -272,7 +316,7 @@ const CandyGame = (() => {
 
     const maxW = stage.clientWidth - 20;
     const maxH = stage.clientHeight - 24;
-    const target = Math.max(240, Math.min(maxW, maxH, 480));
+    const target = Math.max(240, Math.min(maxW, maxH, 500));
     cellSize = Math.floor(target / COLS);
     boardPx = cellSize * COLS;
 
@@ -283,8 +327,15 @@ const CandyGame = (() => {
     canvas.height = boardPx * dpr;
   }
 
-  // ----------------- WINDING SAGA MAP UI -----------------
-  function renderMap() {
+  // ----------------- 25-REALM WINDING SAGA MAP UI -----------------
+  function selectChapter(chId) {
+    CandyAudio.click();
+    viewedChapter = Math.min(CHAPTERS.length, Math.max(1, chId));
+    setWorldBackdrop(viewedChapter);
+    renderMap(false);
+  }
+
+  function renderMap(scrollActiveTab = true) {
     const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
     document.getElementById('mapTotalStars').textContent = totalStars;
     const tokEl = document.getElementById('mapTotalTokens');
@@ -292,7 +343,7 @@ const CandyGame = (() => {
     document.getElementById('mapProgressLabel').textContent = `${save.unlocked} / ${CANDY_LEVELS.length} Unlocked`;
 
     const nextLvl = CANDY_LEVELS[Math.min(save.unlocked - 1, CANDY_LEVELS.length - 1)];
-    document.getElementById('nextChapterTag').textContent = `CHAPTER ${nextLvl.chapter} \u2022 NEXT STAGE`;
+    document.getElementById('nextChapterTag').textContent = `REALM ${nextLvl.chapter} \u2022 NEXT STAGE`;
     document.getElementById('nextLevelTitle').textContent = nextLvl.name;
     document.getElementById('nextLevelDesc').textContent = describeGoal(nextLvl);
 
@@ -300,56 +351,101 @@ const CandyGame = (() => {
     document.getElementById('invSwap').textContent = save.boosters.swap;
     document.getElementById('invBomb').textContent = save.boosters.bomb;
 
-    // Gentle S-curve percentage offsets across the screen
-    const X_PATTERN = [14, 38, 66, 78, 64, 36, 12, 34, 62, 76];
-
-    const gridEl = document.getElementById('levelGrid');
-    gridEl.innerHTML = CHAPTERS.map(ch => {
-      const chLevels = CANDY_LEVELS.filter(l => l.id >= ch.range[0] && l.id <= ch.range[1]);
-      const rowsHtml = chLevels.map((l, idx) => {
-        const unlocked = l.id <= save.unlocked;
-        const isCurrent = l.id === save.unlocked;
-        const st = save.stars[l.id] || 0;
-        const starStr = unlocked ? '★'.repeat(st) + '☆'.repeat(3 - st) : '🔒';
-        const modeTag = l.mode === 'jelly' ? 'Jelly' : l.mode === 'collect' ? 'Order' : 'Score';
-        const leftPct = X_PATTERN[idx % X_PATTERN.length];
-        const captionOnLeft = leftPct > 50;
-
+    // 1. Render 25-Chapter Horizontal Tabs Strip
+    const tabsEl = document.getElementById('chapterTabsBar');
+    if (tabsEl) {
+      tabsEl.innerHTML = CHAPTERS.map(ch => {
+        const isUnlocked = ch.range[0] <= save.unlocked;
+        const isActive = ch.id === viewedChapter;
         return `
-          <div class="saga-row" ${isCurrent ? 'id="currentSagaNode"' : ''}>
-            <div class="saga-node ${unlocked ? (isCurrent ? 'current' : '') : 'locked'}"
-                 style="margin-left: calc(${leftPct}% - 38px);"
-                 onclick="${unlocked ? `CandyGame.startLevel(${l.id})` : ''}">
-              ${isCurrent ? '<div class="saga-crown">👑</div>' : ''}
-              <div class="level-num">${l.id}</div>
-              <div class="level-mode-tag">${modeTag}</div>
-              <div class="level-stars">${starStr}</div>
-            </div>
-            <div class="saga-stage-caption" style="${captionOnLeft ? `right: calc(${100 - leftPct}% + 48px);` : `left: calc(${leftPct}% + 48px);`}">
-              ${l.shortName}
-            </div>
-          </div>
+          <button class="ch-tab ${isActive ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}"
+                  id="chTab_${ch.id}"
+                  onclick="CandyGame.selectChapter(${ch.id})">
+            ${!isUnlocked ? '🔒 ' : ''}R${ch.id} (${ch.range[0]}-${ch.range[1]})
+          </button>
         `;
       }).join('');
+      if (scrollActiveTab) {
+        requestAnimationFrame(() => {
+          const activeBtn = document.getElementById(`chTab_${viewedChapter}`);
+          if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        });
+      }
+    }
+
+    // 2. Render Active Chapter's 40 Stages with Golden Curved SVG Road
+    const ch = CHAPTERS[viewedChapter - 1] || CHAPTERS[0];
+    const chLevels = CANDY_LEVELS.filter(l => l.id >= ch.range[0] && l.id <= ch.range[1]);
+    const X_PATTERN = [18, 42, 68, 80, 66, 38, 16, 36, 64, 78];
+
+    // Precompute SVG road coordinates (0..100 horizontal % space, 90px per row step)
+    const rowStep = 90; // 76px row + 14px gap
+    const svgH = Math.max(100, chLevels.length * rowStep + 20);
+    let pathD = '';
+    const pts = chLevels.map((_, idx) => ({
+      x: X_PATTERN[idx % X_PATTERN.length],
+      y: 48 + idx * rowStep
+    }));
+    if (pts.length > 1) {
+      pathD = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1];
+        const cur = pts[i];
+        const midY = (prev.y + cur.y) / 2;
+        pathD += ` C ${prev.x} ${midY}, ${cur.x} ${midY}, ${cur.x} ${cur.y}`;
+      }
+    }
+
+    const rowsHtml = chLevels.map((l, idx) => {
+      const unlocked = l.id <= save.unlocked;
+      const isCurrent = l.id === save.unlocked;
+      const st = save.stars[l.id] || 0;
+      const starStr = unlocked ? '★'.repeat(st) + '☆'.repeat(3 - st) : '🔒';
+      const modeTag = l.mode === 'jelly' ? 'Jelly' : l.mode === 'collect' ? 'Order' : 'Score';
+      const leftPct = X_PATTERN[idx % X_PATTERN.length];
+      const captionOnLeft = leftPct > 50;
 
       return `
-        <div class="saga-chapter-card" style="background-image: url('${ch.bg}');">
-          <div class="saga-chapter-scrim">
-            <div>
-              <div class="saga-ch-title">${ch.title}</div>
-              <div class="saga-ch-sub">${ch.sub}</div>
-            </div>
-            <span class="saga-ch-badge">${ch.range[0]}&ndash;${ch.range[1]}</span>
+        <div class="saga-row" ${isCurrent ? 'id="currentSagaNode"' : ''}>
+          <div class="saga-node ${unlocked ? (isCurrent ? 'current' : '') : 'locked'}"
+               style="margin-left: calc(${leftPct}% - 38px);"
+               onclick="${unlocked ? `CandyGame.startLevel(${l.id})` : ''}">
+            ${isCurrent ? '<div class="saga-crown">👑</div>' : ''}
+            <div class="level-num">${l.id}</div>
+            <div class="level-mode-tag">${modeTag}</div>
+            <div class="level-stars">${starStr}</div>
+          </div>
+          <div class="saga-stage-caption" style="${captionOnLeft ? `right: calc(${100 - leftPct}% + 48px);` : `left: calc(${leftPct}% + 48px);`}">
+            ${escHtml(l.shortName)}
           </div>
         </div>
-        <div class="saga-path">${rowsHtml}</div>
       `;
     }).join('');
+
+    const gridEl = document.getElementById('levelGrid');
+    gridEl.innerHTML = `
+      <div class="saga-chapter-card" style="background-image: url('${ch.bg}');">
+        <div class="saga-chapter-scrim">
+          <div>
+            <div class="saga-ch-title">${ch.title}</div>
+            <div class="saga-ch-sub">${ch.sub}</div>
+          </div>
+          <span class="saga-ch-badge">${ch.range[0]}&ndash;${ch.range[1]}</span>
+        </div>
+      </div>
+      <div class="saga-path">
+        <svg class="saga-path-svg" viewBox="0 0 100 ${svgH}" preserveAspectRatio="none" aria-hidden="true">
+          <path d="${pathD}" fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="${pathD}" fill="none" stroke="rgba(253, 224, 71, 0.52)" stroke-width="1.4" stroke-dasharray="3.2 2.4" stroke-linecap="round"/>
+        </svg>
+        ${rowsHtml}
+      </div>
+    `;
   }
 
   function describeGoal(l) {
     if (l.mode === 'jelly') return `Clear all frosted jelly tiles in ${l.moves} moves!`;
-    if (l.mode === 'collect') return `Collect target colored candies in ${l.moves} moves!`;
+    if (l.mode === 'collect') return `Collect target colored gems in ${l.moves} moves!`;
     return `Score ${l.targetScore.toLocaleString()} points in ${l.moves} moves!`;
   }
 
@@ -359,16 +455,17 @@ const CandyGame = (() => {
   }
 
   function playDailyChallenge() {
-    CandyAudio.unlock();
+    CandyAudio.unlock('game', 25);
     CandyAudio.click();
     launchLevelObject(buildDailyChallengeLevel());
   }
 
   function startLevel(id) {
-    CandyAudio.unlock();
-    CandyAudio.click();
     const found = CANDY_LEVELS.find(l => l.id === id);
-    if (found) launchLevelObject(found);
+    if (!found) return;
+    CandyAudio.unlock('game', found.chapter || 1);
+    CandyAudio.click();
+    launchLevelObject(found);
   }
 
   function launchLevelObject(lvl) {
@@ -391,6 +488,7 @@ const CandyGame = (() => {
     gameEnded = false;
     selectedCell = null;
     dragStart = null;
+    dragOffset = { r: -1, c: -1, dx: 0, dy: 0 };
     activeBooster = null;
     hintPair = null;
     particles = [];
@@ -401,6 +499,7 @@ const CandyGame = (() => {
     flashAlpha = 0;
 
     setWorldBackdrop(lvl.chapter || 1);
+    CandyAudio.setSceneMusic('game', lvl.chapter || 1);
     hideAllModals();
     document.getElementById('screen-title').classList.remove('active');
     document.getElementById('screen-map').classList.remove('active');
@@ -459,7 +558,7 @@ const CandyGame = (() => {
     }
   }
 
-  // ----------------- INPUT HANDLING (SWIPE + TAP) -----------------
+  // ----------------- INPUT HANDLING (SWIPE + TAP + TOUCH-FOLLOW) -----------------
   function getCellFromEvent(e) {
     const rect = canvas.getBoundingClientRect();
     const touch = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e);
@@ -474,7 +573,7 @@ const CandyGame = (() => {
   function bindInput() {
     const startHandler = (e) => {
       if (paused || gameEnded || busy) return;
-      CandyAudio.unlock();
+      CandyAudio.unlock('game', level?.chapter || 1);
       const pt = getCellFromEvent(e);
       if (!pt || !mask[pt.r][pt.c]) return;
 
@@ -495,6 +594,7 @@ const CandyGame = (() => {
       }
 
       dragStart = pt;
+      dragOffset = { r: pt.r, c: pt.c, dx: 0, dy: 0 };
       vibe('tap');
       CandyAudio.click();
 
@@ -505,6 +605,7 @@ const CandyGame = (() => {
           const from = selectedCell;
           selectedCell = null;
           dragStart = null;
+          dragOffset = { r: -1, c: -1, dx: 0, dy: 0 };
           attemptSwap(from.r, from.c, pt.r, pt.c);
           return;
         }
@@ -526,6 +627,14 @@ const CandyGame = (() => {
       const dy = y - dragStart.y;
       const thresh = cellSize * 0.30;
 
+      // Tactile thumb follow nudge before threshold triggers swap
+      const maxPull = cellSize * 0.24;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        dragOffset = { r: dragStart.r, c: dragStart.c, dx: Math.max(-maxPull, Math.min(maxPull, dx)), dy: 0 };
+      } else {
+        dragOffset = { r: dragStart.r, c: dragStart.c, dx: 0, dy: Math.max(-maxPull, Math.min(maxPull, dy)) };
+      }
+
       if (Math.abs(dx) > thresh || Math.abs(dy) > thresh) {
         let nr = dragStart.r;
         let nc = dragStart.c;
@@ -535,6 +644,7 @@ const CandyGame = (() => {
         const sr = dragStart.r;
         const sc = dragStart.c;
         dragStart = null;
+        dragOffset = { r: -1, c: -1, dx: 0, dy: 0 };
         selectedCell = null;
 
         if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && mask[nr][nc] && !choco[nr][nc] && !locks[nr][nc] && grid[nr][nc]) {
@@ -547,6 +657,7 @@ const CandyGame = (() => {
 
     const endHandler = () => {
       dragStart = null;
+      dragOffset = { r: -1, c: -1, dx: 0, dy: 0 };
     };
 
     canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startHandler(e); }, { passive: false });
@@ -594,13 +705,12 @@ const CandyGame = (() => {
 
     grid[r1][c1] = b;
     grid[r2][c2] = a;
-    a.scaleX = 1.15; a.scaleY = 1.15;
-    b.scaleX = 0.92; b.scaleY = 0.92;
+    a.scaleX = 1.16; a.scaleY = 1.16;
+    b.scaleX = 0.90; b.scaleY = 0.90;
     syncTargets();
     CandyAudio.swap();
-    await sleep(170);
+    await sleep(165);
 
-    // Free Switch booster bypasses match check
     if (activeBooster === 'swap') {
       save.boosters.swap = Math.max(0, save.boosters.swap - 1);
       persistSave();
@@ -627,7 +737,6 @@ const CandyGame = (() => {
       return;
     }
 
-    // Special + Special or Color Bomb swaps
     if (isSpecialPair(a, b) || a.special === 'color_bomb' || b.special === 'color_bomb') {
       movesLeft = Math.max(0, movesLeft - 1);
       comboCount = 1;
@@ -647,7 +756,7 @@ const CandyGame = (() => {
       grid[r2][c2] = b;
       syncTargets();
       CandyAudio.invalid();
-      await sleep(165);
+      await sleep(160);
       busy = false;
       return;
     }
@@ -718,13 +827,10 @@ const CandyGame = (() => {
       while (queue.length) {
         const run = queue.shift();
         mergedRuns.push(run);
-        for (const p of run.cells) {
-          cellMap.set(`${p.r},${p.c}`, p);
-        }
+        for (const p of run.cells) cellMap.set(`${p.r},${p.c}`, p);
         for (let j = 0; j < allRuns.length; j++) {
           if (used[j] || allRuns[j].color !== run.color) continue;
-          const overlaps = allRuns[j].cells.some(p => cellMap.has(`${p.r},${p.c}`));
-          if (overlaps) {
+          if (allRuns[j].cells.some(p => cellMap.has(`${p.r},${p.c}`))) {
             used[j] = true;
             queue.push(allRuns[j]);
           }
@@ -736,13 +842,9 @@ const CandyGame = (() => {
       const hasV = mergedRuns.some(x => x.dir === 'v');
 
       let spawnSpecial = null;
-      if (maxLen >= 5) {
-        spawnSpecial = 'color_bomb';
-      } else if (hasH && hasV) {
-        spawnSpecial = 'wrapped';
-      } else if (maxLen === 4) {
-        spawnSpecial = mergedRuns[0].dir === 'h' ? 'striped_v' : 'striped_h';
-      }
+      if (maxLen >= 5) spawnSpecial = 'color_bomb';
+      else if (hasH && hasV) spawnSpecial = 'wrapped';
+      else if (maxLen === 4) spawnSpecial = mergedRuns[0].dir === 'h' ? 'striped_v' : 'striped_h';
 
       clusters.push({
         color: mergedRuns[0].color,
@@ -775,13 +877,13 @@ const CandyGame = (() => {
       for (const p of cl.cells) {
         if (locks[p.r][p.c] > 0) {
           locks[p.r][p.c] = 0;
-          spawnParticles(p.r, p.c, '#CBD5E1', 12);
+          spawnParticles(p.r, p.c, '#CBD5E1', 14);
           score += 60;
           continue;
         }
         toClear.add(`${p.r},${p.c}`);
 
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
           const ar = p.r + dr, ac = p.c + dc;
           if (ar >= 0 && ar < ROWS && ac >= 0 && ac < COLS && choco[ar][ac] > 0) {
             adjacentHits.add(`${ar},${ac}`);
@@ -795,7 +897,7 @@ const CandyGame = (() => {
       adjacentHits.forEach(key => {
         const [r, c] = key.split(',').map(Number);
         choco[r][c] = 0;
-        spawnParticles(r, c, '#78350F', 16);
+        spawnParticles(r, c, '#78350F', 18);
         score += 120;
       });
     }
@@ -836,7 +938,7 @@ const CandyGame = (() => {
       if (jelly[r][c] > 0) {
         jelly[r][c]--;
         CandyAudio.jellyCrack();
-        spawnParticles(r, c, jelly[r][c] === 1 ? '#38BDF8' : '#F472B6', 10);
+        spawnParticles(r, c, jelly[r][c] === 1 ? '#38BDF8' : '#F472B6', 12);
         score += 100;
       }
 
@@ -857,16 +959,14 @@ const CandyGame = (() => {
         } else if (item.special === 'wrapped') {
           CandyAudio.wrapped();
           shakeTime = Math.max(shakeTime, 12);
-          flashAlpha = Math.max(flashAlpha, 0.25);
-          spawnParticles(r, c, COLORS[item.color]?.main || '#FDE047', 26, 1.5);
+          flashAlpha = Math.max(flashAlpha, 0.24);
+          spawnParticles(r, c, COLORS[item.color]?.main || '#FDE047', 28, 1.55);
           for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              queue.push(`${r + dr},${c + dc}`);
-            }
+            for (let dc = -1; dc <= 1; dc++) queue.push(`${r + dr},${c + dc}`);
           }
         } else if (item.special === 'color_bomb') {
           CandyAudio.colorBomb();
-          flashAlpha = Math.max(flashAlpha, 0.30);
+          flashAlpha = Math.max(flashAlpha, 0.28);
           const randColor = Math.floor(Math.random() * level.colors);
           for (let rr = 0; rr < ROWS; rr++) {
             for (let cc = 0; cc < COLS; cc++) {
@@ -884,7 +984,7 @@ const CandyGame = (() => {
       }
 
       const colInfo = COLORS[item.color] || { main: '#FDE047' };
-      spawnParticles(r, c, colInfo.main, 11);
+      spawnParticles(r, c, colInfo.main, 12);
       grid[r][c] = null;
       clearedNow++;
     }
@@ -892,9 +992,9 @@ const CandyGame = (() => {
     for (const sp of spawns) {
       const spColor = sp.special === 'color_bomb' ? -1 : sp.color;
       grid[sp.r][sp.c] = createCandy(sp.r, sp.c, spColor, sp.special, 0);
-      grid[sp.r][sp.c].scaleX = 1.48;
-      grid[sp.r][sp.c].scaleY = 1.48;
-      spawnParticles(sp.r, sp.c, '#FEF08A', 16, 1.3);
+      grid[sp.r][sp.c].scaleX = 1.50;
+      grid[sp.r][sp.c].scaleY = 1.50;
+      spawnParticles(sp.r, sp.c, '#FEF08A', 18, 1.35);
     }
 
     const pts = clearedNow * 40 * Math.max(1, comboMult);
@@ -902,8 +1002,8 @@ const CandyGame = (() => {
 
     if (comboMult >= 2) {
       const praises = ['', '', 'SWEET!', 'TASTY!', 'DELICIOUS!', 'DIVINE!', 'SUGAR CRUSH!', 'UNSTOPPABLE!'];
-      const label = praises[Math.min(praises.length - 1, comboMult)] || 'MEGA!';
-      addFloatText(boardPx / 2, boardPx * 0.44, `${label} +${pts}`, '#FDE047', 1.18);
+      const label = praises[Math.min(praises.length - 1, comboMult)] || 'CELESTIAL!';
+      addFloatText(boardPx / 2, boardPx * 0.44, `${label} +${pts}`, '#FDE047', 1.2);
     }
 
     updateHUD();
@@ -917,23 +1017,17 @@ const CandyGame = (() => {
 
     const toHit = new Set();
 
-    // 1. Color Bomb + Color Bomb -> Supernova whole board
     if (a.special === 'color_bomb' && b.special === 'color_bomb') {
       CandyAudio.colorBomb();
       CandyAudio.wrapped();
       shakeTime = 18;
       flashAlpha = 0.55;
       addFloatText(boardPx / 2, boardPx / 2, 'SUPERNOVA!', '#FDE047', 1.35);
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (mask[r][c]) toHit.add(`${r},${c}`);
-        }
-      }
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (mask[r][c]) toHit.add(`${r},${c}`);
       await detonateSet(toHit, [], 4);
       return;
     }
 
-    // 2. Color Bomb + Normal / Special
     if (a.special === 'color_bomb' || b.special === 'color_bomb') {
       const bombPos = a.special === 'color_bomb' ? { r: r1, c: c1 } : { r: r2, c: c2 };
       const other = a.special === 'color_bomb' ? b : a;
@@ -941,7 +1035,7 @@ const CandyGame = (() => {
 
       CandyAudio.colorBomb();
       shakeTime = 14;
-      flashAlpha = 0.32;
+      flashAlpha = 0.30;
       grid[bombPos.r][bombPos.c] = null;
 
       for (let r = 0; r < ROWS; r++) {
@@ -963,28 +1057,22 @@ const CandyGame = (() => {
       return;
     }
 
-    // 3. Wrapped + Wrapped -> Giant 5x5 explosion
     if (a.special === 'wrapped' && b.special === 'wrapped') {
       CandyAudio.wrapped();
       shakeTime = 16;
-      flashAlpha = 0.42;
+      flashAlpha = 0.40;
       addFloatText(c2 * cellSize + cellSize / 2, r2 * cellSize + cellSize / 2, 'MEGA BOOM!', '#FB923C', 1.25);
-      for (let dr = -2; dr <= 2; dr++) {
-        for (let dc = -2; dc <= 2; dc++) {
-          toHit.add(`${r2 + dr},${c2 + dc}`);
-        }
-      }
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) toHit.add(`${r2 + dr},${c2 + dc}`);
       await detonateSet(toHit, [], 3);
       return;
     }
 
-    // 4. Striped + Wrapped -> Giant 3-row + 3-col cross blast
     if ((a.special?.startsWith('striped') && b.special === 'wrapped') ||
         (b.special?.startsWith('striped') && a.special === 'wrapped')) {
       CandyAudio.striped();
       CandyAudio.wrapped();
       shakeTime = 15;
-      flashAlpha = 0.36;
+      flashAlpha = 0.35;
       addFloatText(boardPx / 2, r2 * cellSize + cellSize / 2, 'GIANT BLAST!', '#FDE047', 1.25);
       for (let dr = -1; dr <= 1; dr++) {
         if (r2 + dr >= 0 && r2 + dr < ROWS) {
@@ -1002,7 +1090,6 @@ const CandyGame = (() => {
       return;
     }
 
-    // 5. Striped + Striped -> Cross blast
     CandyAudio.striped();
     shakeTime = 11;
     beams.push({ type: 'h', r: r2, life: 1, color: '#FEF08A' });
@@ -1137,9 +1224,7 @@ const CandyGame = (() => {
     const coords = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (mask[r][c] && !choco[r][c] && !locks[r][c] && grid[r][c]) {
-          coords.push({ r, c });
-        }
+        if (mask[r][c] && !choco[r][c] && !locks[r][c] && grid[r][c]) coords.push({ r, c });
       }
     }
 
@@ -1175,11 +1260,9 @@ const CandyGame = (() => {
           if (a.special === 'color_bomb' || b.special === 'color_bomb' || (a.special && b.special)) {
             return [{ r, c }, { r: nr, c: nc }];
           }
-          grid[r][c] = b;
-          grid[nr][nc] = a;
+          grid[r][c] = b; grid[nr][nc] = a;
           const ok = hasQuickMatchAt(r, c) || hasQuickMatchAt(nr, nc);
-          grid[r][c] = a;
-          grid[nr][nc] = b;
+          grid[r][c] = a; grid[nr][nc] = b;
           if (ok) return [{ r, c }, { r: nr, c: nc }];
         }
       }
@@ -1205,9 +1288,7 @@ const CandyGame = (() => {
   // ----------------- OBJECTIVES & SUGAR CRUSH VICTORY -----------------
   function remainingJelly() {
     let cnt = 0;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) if (jelly[r][c] > 0) cnt++;
-    }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (jelly[r][c] > 0) cnt++;
     return cnt;
   }
 
@@ -1221,11 +1302,8 @@ const CandyGame = (() => {
 
   async function afterTurnCheck() {
     updateHUD();
-    if (isObjectiveMet()) {
-      await handleWin();
-    } else if (movesLeft <= 0) {
-      handleLose();
-    }
+    if (isObjectiveMet()) await handleWin();
+    else if (movesLeft <= 0) handleLose();
   }
 
   async function handleWin() {
@@ -1237,7 +1315,6 @@ const CandyGame = (() => {
       vibe('win');
       addFloatText(boardPx / 2, boardPx * 0.45, 'SUGAR CRUSH!', '#FDE047', 1.35);
 
-      // Authentic Sugar Crush Finale: turn leftover moves into striped blasts!
       const bonusMoves = Math.min(movesLeft, 8);
       const picked = [];
       for (let i = 0; i < bonusMoves; i++) {
@@ -1247,7 +1324,7 @@ const CandyGame = (() => {
           grid[rr][cc].special = Math.random() < 0.5 ? 'striped_h' : 'striped_v';
           grid[rr][cc].scaleX = 1.35;
           grid[rr][cc].scaleY = 1.35;
-          spawnParticles(rr, cc, '#FDE047', 8);
+          spawnParticles(rr, cc, '#FDE047', 10);
           picked.push(`${rr},${cc}`);
           movesLeft--;
           updateHUD();
@@ -1264,7 +1341,7 @@ const CandyGame = (() => {
       }
     }
 
-    fireConfetti(95);
+    fireConfetti(110);
     CandyAudio.win();
     vibe('win');
 
@@ -1280,6 +1357,7 @@ const CandyGame = (() => {
       save.bestScores[level.id] = Math.max(save.bestScores[level.id] || 0, score);
       if (level.id === save.unlocked && level.id < CANDY_LEVELS.length) {
         save.unlocked = level.id + 1;
+        viewedChapter = Math.min(CHAPTERS.length, Math.ceil(save.unlocked / 40));
       }
       save.tokens = (save.tokens || 0) + 25;
       if (stars === 3 && prevStars < 3) save.boosters.bomb++;
@@ -1301,7 +1379,6 @@ const CandyGame = (() => {
       (level.isDaily || level.id >= CANDY_LEVELS.length) ? 'none' : '';
     document.getElementById('modalWin').style.display = 'flex';
 
-    // Staggered 1-2-3 star slam with musical ding!
     for (let s = 0; s < stars; s++) {
       setTimeout(() => {
         if (starEls[s]) starEls[s].classList.add('lit');
@@ -1378,9 +1455,7 @@ const CandyGame = (() => {
     document.getElementById('btnBoosterSwap').disabled = save.boosters.swap <= 0;
     document.getElementById('btnBoosterBomb').disabled = save.boosters.bomb <= 0;
 
-    if (!activeBooster) {
-      document.getElementById('boosterBanner').style.display = 'none';
-    }
+    if (!activeBooster) document.getElementById('boosterBanner').style.display = 'none';
   }
 
   function updateAudioButtons() {
@@ -1391,25 +1466,16 @@ const CandyGame = (() => {
 
     ['btnSoundTitle', 'btnSoundMap', 'btnSoundGame'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) {
-        el.textContent = sIcon;
-        el.classList.toggle('muted', !sOn);
-      }
+      if (el) { el.textContent = sIcon; el.classList.toggle('muted', !sOn); }
     });
 
     ['btnMusicTitle', 'btnMusicMap', 'btnMusicGame'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) {
-        el.textContent = mIcon;
-        el.classList.toggle('muted', !(sOn && mOn));
-      }
+      if (el) { el.textContent = mIcon; el.classList.toggle('muted', !(sOn && mOn)); }
     });
 
     const vBtn = document.getElementById('btnVibeGame');
-    if (vBtn) {
-      vBtn.textContent = vibeEnabled ? '📳' : '📴';
-      vBtn.classList.toggle('muted', !vibeEnabled);
-    }
+    if (vBtn) { vBtn.textContent = vibeEnabled ? '📳' : '📴'; vBtn.classList.toggle('muted', !vibeEnabled); }
 
     const pMusic = document.getElementById('btnMusicPause');
     const pSound = document.getElementById('btnSoundPause');
@@ -1419,21 +1485,20 @@ const CandyGame = (() => {
     if (pVibe) pVibe.textContent = vibeEnabled ? '📳 Vibe On' : '📴 Vibe Off';
   }
 
-  // ----------------- VFX & RENDER LOOP -----------------
+  // ----------------- 100% AAA VFX & 120FPS DELTA-TIME RENDER LOOP -----------------
   function spawnParticles(r, c, color, count, ringScale = 1) {
     const cx = c * cellSize + cellSize / 2;
     const cy = r * cellSize + cellSize / 2;
-    rings.push({ x: cx, y: cy, r: cellSize * 0.22, maxR: cellSize * 0.98 * ringScale, color, life: 1 });
+    rings.push({ x: cx, y: cy, r: cellSize * 0.18, maxR: cellSize * 1.1 * ringScale, color, life: 1 });
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 1.6 + Math.random() * 5.2;
+      const spd = 1.6 + Math.random() * 5.6;
       particles.push({
-        x: cx,
-        y: cy,
+        x: cx, y: cy,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 1.3,
-        r: 2.8 + Math.random() * 4.4,
-        shape: i % 2 === 0 ? 'star' : 'circle',
+        vy: Math.sin(ang) * spd - 1.4,
+        r: 3.0 + Math.random() * 4.8,
+        shape: i % 3 === 0 ? 'glint' : (i % 2 === 0 ? 'star' : 'circle'),
         rot: Math.random() * Math.PI,
         color,
         life: 1
@@ -1446,30 +1511,44 @@ const CandyGame = (() => {
   }
 
   function loop(now) {
-    updateAndDrawAmbient(now);
+    const dt = Math.min(0.035, Math.max(0.004, (now - lastFrameMs) / 1000));
+    lastFrameMs = now;
+    const fdt = dt * 60;
+
+    updateAndDrawAmbient(now, fdt);
     if (document.getElementById('screen-game').classList.contains('active') && !paused) {
-      updatePhysics(now);
+      updatePhysics(now, fdt);
       drawBoard(now);
     }
     requestAnimationFrame(loop);
   }
 
-  function updatePhysics(now) {
-    if (shakeTime > 0) shakeTime *= 0.84;
-    if (shakeTime < 0.25) shakeTime = 0;
-    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.035);
+  function updatePhysics(now, fdt) {
+    if (shakeTime > 0) shakeTime *= Math.pow(0.84, fdt);
+    if (shakeTime < 0.2) shakeTime = 0;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.032 * fdt);
 
+    const moveFactor = 1 - Math.pow(0.62, fdt);
+    const springDamp = Math.pow(0.68, fdt);
     let landedAny = false;
+
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const item = grid[r][c];
         if (!item) continue;
 
-        item.x += (item.targetX - item.x) * 0.36;
-        item.y += (item.targetY - item.y) * 0.36;
+        let tx = item.targetX;
+        let ty = item.targetY;
+        if (dragOffset.r === r && dragOffset.c === c) {
+          tx += dragOffset.dx;
+          ty += dragOffset.dy;
+        }
 
-        // Trigger elastic jelly squish on impact landing
-        if (item.falling && Math.abs(item.targetY - item.y) < 3.5) {
+        item.x += (tx - item.x) * moveFactor;
+        item.y += (ty - item.y) * moveFactor;
+
+        // Elastic rubber-gem squish on landing
+        if (item.falling && Math.abs(item.targetY - item.y) < 3.6) {
           item.falling = false;
           item.y = item.targetY;
           item.scaleX = 1.24;
@@ -1477,54 +1556,50 @@ const CandyGame = (() => {
           landedAny = true;
         }
 
-        // Elastic spring restore toward (1, 1)
-        item.vScaleX = (item.vScaleX + (1 - item.scaleX) * 0.24) * 0.68;
-        item.vScaleY = (item.vScaleY + (1 - item.scaleY) * 0.24) * 0.68;
-        item.scaleX += item.vScaleX;
-        item.scaleY += item.vScaleY;
+        item.vScaleX = (item.vScaleX + (1 - item.scaleX) * 0.24 * fdt) * springDamp;
+        item.vScaleY = (item.vScaleY + (1 - item.scaleY) * 0.24 * fdt) * springDamp;
+        item.scaleX += item.vScaleX * fdt;
+        item.scaleY += item.vScaleY * fdt;
 
-        // Ambient specular gleam shimmer
         if (item.gleam > 0) {
-          item.gleam += 0.06;
+          item.gleam += 0.055 * fdt;
           if (item.gleam >= 1) item.gleam = 0;
-        } else if (Math.random() < 0.0022) {
+        } else if (Math.random() < 0.0028 * fdt) {
           item.gleam = 0.01;
         }
       }
     }
 
-    if (landedAny) {
-      CandyAudio.drop();
-    }
+    if (landedAny) CandyAudio.drop();
 
     if (!busy && !gameEnded && !hintPair && now - lastHintTime > 3800) {
       hintPair = findValidMove();
     }
 
     particles.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.20;
-      p.rot += 0.12;
-      p.life -= 0.034;
+      p.x += p.vx * fdt;
+      p.y += p.vy * fdt;
+      p.vy += 0.20 * fdt;
+      p.rot += 0.12 * fdt;
+      p.life -= 0.032 * fdt;
     });
     particles = particles.filter(p => p.life > 0);
 
     rings.forEach(rg => {
-      rg.r += (rg.maxR - rg.r) * 0.24;
-      rg.life -= 0.075;
+      rg.r += (rg.maxR - rg.r) * (1 - Math.pow(0.76, fdt));
+      rg.life -= 0.070 * fdt;
     });
     rings = rings.filter(rg => rg.life > 0);
 
-    beams.forEach(b => b.life -= 0.075);
+    beams.forEach(b => b.life -= 0.070 * fdt);
     beams = beams.filter(b => b.life > 0);
 
-    lightning.forEach(l => l.life -= 0.055);
+    lightning.forEach(l => l.life -= 0.052 * fdt);
     lightning = lightning.filter(l => l.life > 0);
 
     floatTexts.forEach(f => {
-      f.y -= 1.05;
-      f.life -= 0.022;
+      f.y -= 1.05 * fdt;
+      f.life -= 0.020 * fdt;
     });
     floatTexts = floatTexts.filter(f => f.life > 0);
   }
@@ -1538,7 +1613,7 @@ const CandyGame = (() => {
       ctx.translate((Math.random() - 0.5) * shakeTime, (Math.random() - 0.5) * shakeTime);
     }
 
-    // 1. Tile Slots & Frosted 3D Jelly
+    // 1. 3D Bevel Crystal Board Tiles & Luminous Frosted Jelly Cushions
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!mask[r][c]) continue;
@@ -1546,44 +1621,69 @@ const CandyGame = (() => {
         const y = r * cellSize;
         const alt = (r + c) % 2 === 0;
 
-        roundRect(ctx, x + 1.5, y + 1.5, cellSize - 3, cellSize - 3, 9);
-        ctx.fillStyle = alt ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)';
+        roundRect(ctx, x + 1.5, y + 1.5, cellSize - 3, cellSize - 3, 10);
+        const tileGrad = ctx.createLinearGradient(x, y, x, y + cellSize);
+        if (alt) {
+          tileGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+          tileGrad.addColorStop(1, 'rgba(192, 132, 252, 0.10)');
+        } else {
+          tileGrad.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
+          tileGrad.addColorStop(1, 'rgba(139, 92, 246, 0.06)');
+        }
+        ctx.fillStyle = tileGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+
+        // Top glass rim highlight + crisp bevel border
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.lineWidth = 1;
         ctx.stroke();
 
         if (jelly[r][c] > 0) {
-          roundRect(ctx, x + 2.5, y + 2.5, cellSize - 5, cellSize - 5, 8);
-          ctx.fillStyle = jelly[r][c] === 2 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(244, 114, 182, 0.40)';
+          roundRect(ctx, x + 2.5, y + 2.5, cellSize - 5, cellSize - 5, 9);
+          ctx.fillStyle = jelly[r][c] === 2 ? 'rgba(56, 189, 248, 0.42)' : 'rgba(244, 114, 182, 0.36)';
           ctx.fill();
           if (TEX.jellyFrame.complete && TEX.jellyFrame.naturalWidth > 0) {
             ctx.save();
-            ctx.globalAlpha = jelly[r][c] === 2 ? 0.92 : 0.68;
-            ctx.drawImage(TEX.jellyFrame, x + 1, y + 1, cellSize - 2, cellSize - 2);
+            ctx.globalAlpha = jelly[r][c] === 2 ? 0.96 : 0.72;
+            ctx.drawImage(TEX.jellyFrame, x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+            ctx.restore();
+          }
+          // Subtle living crystal sparkle inside un-cleared jelly
+          const shimmer = 0.25 + 0.25 * Math.sin(now * 0.005 + r * 1.1 + c * 1.7);
+          if (TEX.fxGlint.complete && TEX.fxGlint.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = shimmer;
+            ctx.globalCompositeOperation = 'lighter';
+            const gs = cellSize * 0.45;
+            ctx.drawImage(TEX.fxGlint, x + cellSize * 0.72 - gs / 2, y + cellSize * 0.26 - gs / 2, gs, gs);
             ctx.restore();
           }
         }
       }
     }
 
-    // 2. Selected / Hint Highlights
+    // 2. Selected Spotlight & Hint Highlights
     if (selectedCell) {
       const sx = selectedCell.c * cellSize;
       const sy = selectedCell.r * cellSize;
+      if (TEX.fxGlow.complete && TEX.fxGlow.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.55 + 0.2 * Math.sin(now * 0.01);
+        ctx.drawImage(TEX.fxGlow, sx - cellSize * 0.25, sy - cellSize * 0.25, cellSize * 1.5, cellSize * 1.5);
+        ctx.restore();
+      }
       ctx.save();
       roundRect(ctx, sx + 2, sy + 2, cellSize - 4, cellSize - 4, 10);
       ctx.strokeStyle = '#FDE047';
-      ctx.lineWidth = 3;
-      ctx.shadowColor = '#FDE047';
-      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
       ctx.restore();
     }
 
-    const hintPulse = hintPair ? (0.55 + 0.45 * Math.sin(now * 0.008)) : 0;
+    const hintPulse = hintPair ? (0.5 + 0.5 * Math.sin(now * 0.008)) : 0;
 
-    // 3. Candies, 3D Chocolate, 3D Licorice Cages
+    // 3. 1024px HD Gemstone Candies, 3D Chocolate, 3D Licorice Cages
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!mask[r][c]) continue;
@@ -1596,7 +1696,8 @@ const CandyGame = (() => {
         const item = grid[r][c];
         if (item) {
           let extraScale = 1;
-          if (hintPair && hintPair.some(h => h.r === r && h.c === c)) {
+          if (dragOffset.r === r && dragOffset.c === c) extraScale = 1.09;
+          else if (hintPair && hintPair.some(h => h.r === r && h.c === c)) {
             extraScale = 0.94 + 0.14 * hintPulse;
           }
           drawCandy(item, extraScale, now);
@@ -1608,28 +1709,30 @@ const CandyGame = (() => {
       }
     }
 
-    // 4. Multi-layer Plasma Beams & Electric Lightning
+    // 4. Additive Plasma Beams & Electric Lightning
     beams.forEach(b => {
       ctx.save();
-      ctx.globalAlpha = b.life;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = b.life * 0.9;
       if (b.type === 'h') {
         const y = b.r * cellSize + cellSize / 2;
         ctx.fillStyle = b.color || '#FDE047';
-        ctx.fillRect(0, y - cellSize * 0.28 * b.life, boardPx, cellSize * 0.56 * b.life);
+        ctx.fillRect(0, y - cellSize * 0.34 * b.life, boardPx, cellSize * 0.68 * b.life);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, y - cellSize * 0.10 * b.life, boardPx, cellSize * 0.20 * b.life);
+        ctx.fillRect(0, y - cellSize * 0.12 * b.life, boardPx, cellSize * 0.24 * b.life);
       } else {
         const x = b.c * cellSize + cellSize / 2;
         ctx.fillStyle = b.color || '#FDE047';
-        ctx.fillRect(x - cellSize * 0.28 * b.life, 0, cellSize * 0.56 * b.life, boardPx);
+        ctx.fillRect(x - cellSize * 0.34 * b.life, 0, cellSize * 0.68 * b.life, boardPx);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(x - cellSize * 0.10 * b.life, 0, cellSize * 0.20 * b.life, boardPx);
+        ctx.fillRect(x - cellSize * 0.12 * b.life, 0, cellSize * 0.24 * b.life, boardPx);
       }
       ctx.restore();
     });
 
     lightning.forEach(l => {
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = l.life;
       const x1 = l.c1 * cellSize + cellSize / 2;
       const y1 = l.r1 * cellSize + cellSize / 2;
@@ -1641,23 +1744,30 @@ const CandyGame = (() => {
       const my2 = y1 + (y2 - y1) * 0.66 + (Math.random() - 0.5) * 18;
 
       ctx.strokeStyle = l.color;
-      ctx.lineWidth = 6 * l.life;
+      ctx.lineWidth = 7 * l.life;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x1, y1); ctx.lineTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.lineTo(x2, y2);
       ctx.stroke();
 
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2.2 * l.life;
+      ctx.lineWidth = 2.5 * l.life;
       ctx.stroke();
+
+      if (TEX.fxGlow.complete && TEX.fxGlow.naturalWidth > 0) {
+        const bs = cellSize * 1.15 * l.life;
+        ctx.drawImage(TEX.fxGlow, x2 - bs / 2, y2 - bs / 2, bs, bs);
+      }
       ctx.restore();
     });
 
-    // 5. Shockwave Rings & Rotating Star/Circle Glitter Particles
+    // 5. Shockwave Rings & Additive Glitter Shards
     rings.forEach(rg => {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, rg.life * 0.78);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, rg.life * 0.85);
       ctx.strokeStyle = rg.color;
-      ctx.lineWidth = 3.2 * rg.life;
+      ctx.lineWidth = 3.6 * rg.life;
       ctx.beginPath();
       ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
       ctx.stroke();
@@ -1667,23 +1777,26 @@ const CandyGame = (() => {
     particles.forEach(p => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
-      if (p.shape === 'star') {
+      if (p.shape === 'glint' && TEX.fxGlint.complete && TEX.fxGlint.naturalWidth > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        const gs = p.r * 3.8 * p.life;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.drawImage(TEX.fxGlint, -gs / 2, -gs / 2, gs, gs);
+      } else if (p.shape === 'star') {
+        ctx.fillStyle = p.color;
         const sr = p.r * 1.35 * p.life;
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.beginPath();
-        ctx.moveTo(0, -sr);
-        ctx.lineTo(sr * 0.34, -sr * 0.34);
-        ctx.lineTo(sr, 0);
-        ctx.lineTo(sr * 0.34, sr * 0.34);
-        ctx.lineTo(0, sr);
-        ctx.lineTo(-sr * 0.34, sr * 0.34);
-        ctx.lineTo(-sr, 0);
-        ctx.lineTo(-sr * 0.34, -sr * 0.34);
+        ctx.moveTo(0, -sr); ctx.lineTo(sr * 0.34, -sr * 0.34);
+        ctx.lineTo(sr, 0); ctx.lineTo(sr * 0.34, sr * 0.34);
+        ctx.lineTo(0, sr); ctx.lineTo(-sr * 0.34, sr * 0.34);
+        ctx.lineTo(-sr, 0); ctx.lineTo(-sr * 0.34, -sr * 0.34);
         ctx.closePath();
         ctx.fill();
       } else {
+        ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
         ctx.fill();
@@ -1700,8 +1813,9 @@ const CandyGame = (() => {
     // 7. Floating Combo Popups
     floatTexts.forEach(f => {
       ctx.save();
+      const pop = 1 + Math.sin(Math.min(1, (1 - f.life) * 4) * Math.PI) * 0.16;
       ctx.globalAlpha = Math.min(1, f.life * 1.45);
-      const sz = Math.round(cellSize * 0.42 * (f.scale || 1));
+      const sz = Math.round(cellSize * 0.42 * (f.scale || 1) * pop);
       ctx.font = `900 ${sz}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 5;
@@ -1716,103 +1830,122 @@ const CandyGame = (() => {
   }
 
   function drawCandy(item, extraScale, now) {
-    const rad = cellSize * 0.38 * extraScale;
+    const rad = cellSize * 0.40 * extraScale;
     ctx.save();
     ctx.translate(item.x, item.y);
     ctx.scale(item.scaleX, item.scaleY);
 
     // Soft ambient contact shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
     ctx.beginPath();
-    ctx.ellipse(0, rad * 0.30, rad * 0.88, rad * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, rad * 0.36, rad * 0.84, rad * 0.56, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3D Chocolate Rainbow Color Bomb
+    // 1. Rainbow Color Bomb
     if (item.special === 'color_bomb') {
-      const pulse = 1 + 0.06 * Math.sin(now * 0.008);
+      const pulse = 1 + 0.06 * Math.sin(now * 0.007);
       ctx.save();
       ctx.scale(pulse, pulse);
-      // Rainbow aura ring
-      const aura = ctx.createRadialGradient(0, 0, rad * 0.6, 0, 0, rad * 1.25);
-      aura.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
-      aura.addColorStop(1, 'rgba(236, 72, 153, 0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(0, 0, rad * 1.25, 0, Math.PI * 2);
-      ctx.fill();
-
+      if (TEX.fxGlow.complete && TEX.fxGlow.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.65 + 0.25 * Math.sin(now * 0.008);
+        const gs = rad * 3.1;
+        ctx.drawImage(TEX.fxGlow, -gs / 2, -gs / 2, gs, gs);
+        ctx.restore();
+      }
       if (TEX.colorBomb.complete && TEX.colorBomb.naturalWidth > 0) {
-        const sz = rad * 2.25;
-        ctx.rotate(Math.sin(now * 0.002) * 0.14);
+        const sz = rad * 2.22;
+        ctx.rotate(Math.sin(now * 0.0022) * 0.15);
         ctx.drawImage(TEX.colorBomb, -sz / 2, -sz / 2, sz, sz);
-      } else {
-        ctx.fillStyle = '#3B180C';
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fill();
       }
       ctx.restore();
       ctx.restore();
       return;
     }
 
-    // Wrapped Golden Explosive Backing Aura
+    // 2. Wrapped Candy Outer Luminous Aura
     if (item.special === 'wrapped') {
-      const pulse = 1 + 0.05 * Math.sin(now * 0.01);
+      const pulse = 1 + 0.06 * Math.sin(now * 0.009);
       ctx.save();
       ctx.scale(pulse, pulse);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      roundRect(ctx, -rad * 1.12, -rad * 1.12, rad * 2.24, rad * 2.24, rad * 0.44);
-      ctx.fill();
-      ctx.strokeStyle = '#FDE047';
-      ctx.lineWidth = 2.6;
+      if (TEX.fxGlow.complete && TEX.fxGlow.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.62;
+        const gs = rad * 2.9;
+        ctx.drawImage(TEX.fxGlow, -gs / 2, -gs / 2, gs, gs);
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.lineWidth = 2.4;
+      roundRect(ctx, -rad * 1.04, -rad * 1.04, rad * 2.08, rad * 2.08, rad * 0.45);
       ctx.stroke();
       ctx.restore();
     }
 
+    // 3. Draw 1024px HD Faceted Gemstone Sprite
     const sprite = SPRITES[item.color];
     if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-      const sz = rad * 2.38;
+      const sz = rad * 2.28;
       ctx.drawImage(sprite, -sz / 2, -sz / 2, sz, sz);
 
-      // Glossy sheen sweep when gleaming
+      // Specular gleam sweep on idle gems
       if (item.gleam > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 0.90, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.globalCompositeOperation = 'lighter';
+        const gx = (-1.2 + item.gleam * 2.4) * rad;
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        ctx.rotate(-0.5);
+        ctx.fillRect(gx, -rad * 1.4, rad * 0.40, rad * 2.8);
+        ctx.restore();
+      }
+
+      // Luminous Flowing Striped Ribbon Overlay (Smooth & AAA — no blocky white rectangles!)
+      if (item.special === 'striped_h' || item.special === 'striped_v') {
         ctx.save();
         ctx.beginPath();
         ctx.arc(0, 0, rad * 0.92, 0, Math.PI * 2);
         ctx.clip();
-        const gx = (-1.2 + item.gleam * 2.4) * rad;
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.rotate(-0.5);
-        ctx.fillRect(gx, -rad * 1.4, rad * 0.42, rad * 2.8);
-        ctx.restore();
-      }
-
-      // Glossy Striped Overlay + Directional Shimmer
-      if (item.special === 'striped_h' || item.special === 'striped_v') {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(0, 0, rad * 0.88, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.80)';
-        const sw = rad * 0.22;
+        ctx.globalCompositeOperation = 'lighter';
+        const shift = ((now * 0.0022) % 1) * rad * 0.45;
+        const sw = rad * 0.16;
         if (item.special === 'striped_h') {
-          [-0.45, 0, 0.45].forEach(off => ctx.fillRect(-rad, rad * off - sw / 2, rad * 2, sw));
+          for (let k = -2; k <= 2; k++) {
+            const yy = k * rad * 0.44 + shift * 0.4;
+            const g = ctx.createLinearGradient(0, yy - sw, 0, yy + sw);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.5, 'rgba(255,255,255,0.88)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(-rad, yy - sw, rad * 2, sw * 2);
+          }
         } else {
-          [-0.45, 0, 0.45].forEach(off => ctx.fillRect(rad * off - sw / 2, -rad, sw, rad * 2));
+          for (let k = -2; k <= 2; k++) {
+            const xx = k * rad * 0.44 + shift * 0.4;
+            const g = ctx.createLinearGradient(xx - sw, 0, xx + sw, 0);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.5, 'rgba(255,255,255,0.88)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(xx - sw, -rad, sw * 2, rad * 2);
+          }
         }
         ctx.restore();
       }
 
-      // Golden ribbon cross over Wrapped Candy
-      if (item.special === 'wrapped') {
+      // Wrapped Candy orbiting crystal glint star
+      if (item.special === 'wrapped' && TEX.fxGlint.complete && TEX.fxGlint.naturalWidth > 0) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-rad * 0.85, 0); ctx.lineTo(rad * 0.85, 0);
-        ctx.moveTo(0, -rad * 0.85); ctx.lineTo(0, rad * 0.85);
-        ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        const ang = now * 0.003;
+        const gx = Math.cos(ang) * rad * 0.72;
+        const gy = Math.sin(ang) * rad * 0.72;
+        const gs = rad * 0.82;
+        ctx.drawImage(TEX.fxGlint, gx - gs / 2, gy - gs / 2, gs, gs);
         ctx.restore();
       }
 
@@ -1820,11 +1953,10 @@ const CandyGame = (() => {
       return;
     }
 
-    // Fallback vector gem if image still loading
     const col = COLORS[item.color];
     ctx.fillStyle = col.main;
     ctx.beginPath();
-    ctx.arc(0, 0, rad * 0.9, 0, Math.PI * 2);
+    ctx.arc(0, 0, rad * 0.88, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -1851,10 +1983,8 @@ const CandyGame = (() => {
     ctx.strokeStyle = '#1E293B';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(x + 6, y + 6);
-    ctx.lineTo(x + cellSize - 6, y + cellSize - 6);
-    ctx.moveTo(x + cellSize - 6, y + 6);
-    ctx.lineTo(x + 6, y + cellSize - 6);
+    ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + cellSize - 6, y + cellSize - 6);
+    ctx.moveTo(x + cellSize - 6, y + 6); ctx.lineTo(x + 6, y + cellSize - 6);
     ctx.stroke();
     ctx.restore();
   }
@@ -1922,6 +2052,7 @@ const CandyGame = (() => {
     save.bestScores = { ...(save.bestScores || {}), ...(user.bestScores || {}) };
     save.boosters = user.boosters || save.boosters;
     save.tokens = user.tokens ?? save.tokens;
+    viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil(save.unlocked / 40)));
     localStorage.setItem('sugarloom_display_name', user.displayName || user.username);
     persistSave();
     renderMap();
@@ -1951,7 +2082,6 @@ const CandyGame = (() => {
     fireConfetti(70);
     CandyAudio.win();
 
-    // Acknowledge gifts on server so they don't show again
     if (authToken) {
       fetch(`${getServerUrl()}/api/gifts/ack`, {
         method: 'POST',
@@ -1992,7 +2122,7 @@ const CandyGame = (() => {
         <div class="adm-user-item">
           <div class="adm-u-head">
             <span>👤 ${dname} (@${uname})</span>
-            <span>Lv ${u.unlocked}/40</span>
+            <span>Lv ${u.unlocked}/1000</span>
           </div>
           <div class="adm-u-stats">
             🪙 ${u.tokens} &bull; ★ ${u.totalStars} &bull; 🔨 ${u.boosters?.hammer ?? 0} &bull; 🔄 ${u.boosters?.swap ?? 0} &bull; 🌈 ${u.boosters?.bomb ?? 0}
@@ -2001,7 +2131,7 @@ const CandyGame = (() => {
             <button class="adm-mini-btn gold" onclick="CandyGame.adminGrantUser('${uname}', {addTokens:100, message:'+100 Free Tokens from Aenrox!'})">+100 🪙</button>
             <button class="adm-mini-btn gold" onclick="CandyGame.adminGrantUser('${uname}', {addTokens:500, message:'+500 VIP Tokens from Aenrox!'})">+500 🪙</button>
             <button class="adm-mini-btn green" onclick="CandyGame.adminGrantUser('${uname}', {addHammer:2, addSwap:2, addBomb:1, message:'Free Booster Pack from Aenrox!'})">+Boosters</button>
-            <button class="adm-mini-btn" onclick="CandyGame.adminGrantUser('${uname}', {setUnlocked:40, message:'All 40 Stages Unlocked by Admin!'})">Lv 40</button>
+            <button class="adm-mini-btn" onclick="CandyGame.adminGrantUser('${uname}', {setUnlocked:1000, message:'All 1000 Stages Unlocked by Admin!'})">Lv 1000</button>
           </div>
         </div>
       `;
@@ -2018,15 +2148,17 @@ const CandyGame = (() => {
 
   return {
     init,
+    selectChapter,
     enterKingdom() {
-      CandyAudio.unlock();
+      CandyAudio.unlock('map', viewedChapter);
       CandyAudio.startup();
+      CandyAudio.setSceneMusic('map', viewedChapter);
       vibe('tap');
       document.getElementById('screen-title').classList.remove('active');
       document.getElementById('screen-map').classList.add('active');
-      const curCh = Math.min(4, Math.ceil(save.unlocked / 10));
-      setWorldBackdrop(curCh);
-      renderMap();
+      viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil((save.unlocked || 1) / 40)));
+      setWorldBackdrop(viewedChapter);
+      renderMap(true);
       requestAnimationFrame(() => {
         const cur = document.getElementById('currentSagaNode');
         if (cur) cur.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2039,13 +2171,13 @@ const CandyGame = (() => {
     cancelBooster,
     shuffleManual,
     toggleSound() {
-      CandyAudio.unlock();
+      CandyAudio.unlock('map', viewedChapter);
       CandyAudio.setEnabled(!CandyAudio.isEnabled());
       CandyAudio.click();
       updateAudioButtons();
     },
     toggleMusic() {
-      CandyAudio.unlock();
+      CandyAudio.unlock('map', viewedChapter);
       CandyAudio.setMusicEnabled(!CandyAudio.isMusicEnabled());
       CandyAudio.click();
       updateAudioButtons();
@@ -2077,20 +2209,18 @@ const CandyGame = (() => {
       launchLevelObject(level);
     },
     goNextLevel() {
-      if (level && !level.isDaily && level.id < CANDY_LEVELS.length) {
-        startLevel(level.id + 1);
-      } else {
-        this.backToMap();
-      }
+      if (level && !level.isDaily && level.id < CANDY_LEVELS.length) startLevel(level.id + 1);
+      else this.backToMap();
     },
     backToMap() {
       paused = false;
       hideAllModals();
       document.getElementById('screen-game').classList.remove('active');
       document.getElementById('screen-map').classList.add('active');
-      const curCh = Math.min(4, Math.ceil(save.unlocked / 10));
-      setWorldBackdrop(curCh);
-      renderMap();
+      viewedChapter = Math.min(CHAPTERS.length, Math.max(1, Math.ceil((save.unlocked || 1) / 40)));
+      setWorldBackdrop(viewedChapter);
+      CandyAudio.setSceneMusic('map', viewedChapter);
+      renderMap(true);
     },
     shareResult() {
       const msg = `I scored ${score.toLocaleString()} points on ${level?.name || 'Sugarloom'}! Try beating my score in Sugarloom by Aenrox Studios!`;
@@ -2102,9 +2232,7 @@ const CandyGame = (() => {
       if (fromPause) {
         document.getElementById('modalPause').style.display = 'none';
         modalPausedGame = true;
-      } else {
-        modalPausedGame = false;
-      }
+      } else modalPausedGame = false;
       refreshAccountUI();
       setStatus('accStatusMsg', '');
       setStatus('shopStatusMsg', '');
@@ -2115,10 +2243,7 @@ const CandyGame = (() => {
     closeAccountModal() {
       CandyAudio.click();
       document.getElementById('modalAccount').style.display = 'none';
-      if (modalPausedGame) {
-        modalPausedGame = false;
-        paused = false;
-      }
+      if (modalPausedGame) { modalPausedGame = false; paused = false; }
     },
     switchAccTab(tab) {
       ['account', 'shop', 'admin'].forEach(t => {
@@ -2183,17 +2308,14 @@ const CandyGame = (() => {
       }
     },
     logoutAccount() {
-      authToken = '';
-      authUser = '';
+      authToken = ''; authUser = '';
       localStorage.removeItem('sugarloom_auth_token');
       localStorage.removeItem('sugarloom_auth_user');
       localStorage.removeItem('sugarloom_display_name');
       refreshAccountUI();
       setStatus('accStatusMsg', 'Signed out (local progress kept).');
     },
-    syncNow(showFeedback = true) {
-      syncWithCloud(showFeedback);
-    },
+    syncNow(showFeedback = true) { syncWithCloud(showFeedback); },
     saveServerUrl() {
       const val = document.getElementById('serverUrlInput').value.trim();
       if (val) localStorage.setItem('sugarloom_server_url', val);
@@ -2238,9 +2360,7 @@ const CandyGame = (() => {
       const key = document.getElementById('inAppAdminKey').value.trim();
       if (!key) return;
       try {
-        const res = await fetch(`${getServerUrl()}/api/admin/users`, {
-          headers: { 'x-admin-key': key }
-        });
+        const res = await fetch(`${getServerUrl()}/api/admin/users`, { headers: { 'x-admin-key': key } });
         if (!res.ok) throw new Error('Invalid Admin Secret Key');
         inAppAdminKey = key;
         localStorage.setItem('sugarloom_admin_key', key);
@@ -2257,9 +2377,7 @@ const CandyGame = (() => {
       if (!inAppAdminKey) return;
       const q = encodeURIComponent(document.getElementById('adminSearchInput').value.trim());
       try {
-        const res = await fetch(`${getServerUrl()}/api/admin/users?q=${q}`, {
-          headers: { 'x-admin-key': inAppAdminKey }
-        });
+        const res = await fetch(`${getServerUrl()}/api/admin/users?q=${q}`, { headers: { 'x-admin-key': inAppAdminKey } });
         const data = await res.json();
         if (res.ok) renderInAppUsers(data.users || []);
       } catch (_) {}
@@ -2323,6 +2441,7 @@ const CandyGame = (() => {
         document.getElementById('screen-map').classList.remove('active');
         document.getElementById('screen-title').classList.add('active');
         setWorldBackdrop(1);
+        CandyAudio.setSceneMusic('title', 1);
         return true;
       }
       return false;

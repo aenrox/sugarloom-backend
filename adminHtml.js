@@ -157,7 +157,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
       const bm = parseInt(prompt('Free Star Bombs to add:', '2') || '0', 10) || 0;
       const lvlRaw = prompt('Unlock up to Level (leave blank to keep current):', '');
       const payload = { addTokens: tk, addHammer: hm, addSwap: sw, addBomb: bm, message: 'Special VIP Gift from Aenrox Studios!' };
-      if (lvlRaw && parseInt(lvlRaw, 10) >= 1) payload.setUnlocked = Math.min(40, parseInt(lvlRaw, 10));
+      if (lvlRaw && parseInt(lvlRaw, 10) >= 1) payload.setUnlocked = Math.min(1000, parseInt(lvlRaw, 10));
       const res = await fetch('/api/admin/users/' + encodeURIComponent(username) + '/grant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
@@ -206,7 +206,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
         <div class="user-card">
           <div class="u-top">
             <div class="u-name">👤 \${u.displayName} <span style="opacity:.75;font-size:12px;">(@\${u.username})</span></div>
-            <span class="pill">Stage \${u.unlocked}/40</span>
+            <span class="pill">Stage \${u.unlocked}/1000</span>
           </div>
           <div class="u-meta">
             <span class="pill">🪙 \${u.tokens} Tokens</span>
@@ -220,7 +220,7 @@ const ADMIN_HTML = `<!DOCTYPE html>
             <button class="gold" onclick="grant('\${u.username}', {addTokens:100, message:'+100 Free Tokens from Aenrox!'})">+100 🪙</button>
             <button class="gold" onclick="grant('\${u.username}', {addTokens:500, message:'+500 VIP Tokens from Aenrox!'})">+500 🪙</button>
             <button onclick="grant('\${u.username}', {addHammer:3, addSwap:3, addBomb:2, message:'Free Booster Pack from Aenrox!'})">+Booster Pack</button>
-            <button class="pink" onclick="grant('\${u.username}', {setUnlocked:40, message:'All 40 Levels Unlocked by Admin!'})">Unlock Lv 40</button>
+            <button class="pink" onclick="grant('\${u.username}', {setUnlocked:1000, message:'All 1000 Stages Unlocked by Admin!'})">Unlock Lv 1000</button>
             <button class="dark" onclick="customGrant('\${u.username}')">Custom Gift</button>
             <button class="dark" onclick="resetPwd('\${u.username}')">Reset Pass</button>
           </div>

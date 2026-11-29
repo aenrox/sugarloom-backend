@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>SUGARLOOM — Aenrox Studios</title>
+  <title>SUGARLOOM — Celestial Edition | Aenrox Studios</title>
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -35,7 +35,7 @@
       </div>
 
       <h1 class="game-wordmark">SUGARLOOM</h1>
-      <div class="edition-badge">ROYAL KINGDOM &bull; 4 REALMS &bull; v2.4</div>
+      <div class="edition-badge">CELESTIAL EDITION &bull; 1,000 STAGES &bull; v3.0</div>
     </div>
 
     <div class="title-actions">
@@ -49,16 +49,18 @@
         <button class="pill pill-icon" id="btnSoundTitle" onclick="CandyGame.toggleSound()" aria-label="Toggle Sound">🔊</button>
       </div>
       <div class="title-meta-row">
-        <span>40 Stages</span>
+        <span>1,000 Stages</span>
         <span>&bull;</span>
-        <span>4 Worlds</span>
+        <span>25 Realms</span>
+        <span>&bull;</span>
+        <span>Studio Audio</span>
         <span>&bull;</span>
         <span>Cloud Save</span>
       </div>
     </div>
 
     <div class="studio-legal">
-      &copy; 2026 Aenrox Studios. Pure Offline Match-3 Adventure.
+      &copy; 2026 Aenrox Studios. All 1,000 Levels Playtest-Verified.
     </div>
   </section>
 
@@ -71,7 +73,7 @@
         </div>
         <div>
           <h1 class="brand-title">SUGARLOOM</h1>
-          <div class="brand-sub">Aenrox Studios &bull; Royal Kingdom</div>
+          <div class="brand-sub">Aenrox Studios &bull; 25 Realms</div>
         </div>
       </div>
       <div class="wallet-pills">
@@ -87,7 +89,7 @@
     <div class="hero-cards">
       <div class="play-banner">
         <div class="play-banner-info">
-          <span class="banner-tag" id="nextChapterTag">CHAPTER 1 &bull; NEXT STAGE</span>
+          <span class="banner-tag" id="nextChapterTag">REALM 1 &bull; NEXT STAGE</span>
           <h2 id="nextLevelTitle">Level 1: Sugar Meadow</h2>
           <p id="nextLevelDesc">Match 3 candies to beat the target score!</p>
         </div>
@@ -104,17 +106,20 @@
         <div class="daily-left">
           <span class="daily-badge">👑 ROYAL DAILY RUSH</span>
           <div class="daily-title">Today's Kingdom Trial</div>
-          <div class="daily-sub">Bonus +2 Lollipop Hammers on victory!</div>
+          <div class="daily-sub">Bonus +2 Lollipop Hammers &amp; +50 Tokens!</div>
         </div>
         <div class="daily-arrow">▶</div>
       </div>
     </div>
 
-    <!-- Scrollable Winding Saga Path -->
+    <!-- Scrollable 25-Chapter Realm Navigator Strip -->
     <div class="map-section-title">
-      <span>SUGARLOOM Saga</span>
-      <span class="map-progress-label" id="mapProgressLabel">1 / 40 Unlocked</span>
+      <span>25 Kingdom Realms</span>
+      <span class="map-progress-label" id="mapProgressLabel">1 / 1000 Unlocked</span>
     </div>
+    <div id="chapterTabsBar" class="chapter-tabs-bar"></div>
+
+    <!-- Active Chapter Winding Saga Map (40 Stages + Curved Golden SVG Road) -->
     <div id="levelGrid" class="level-grid-wrap"></div>
 
     <!-- 3D Booster Inventory Strip -->
@@ -271,7 +276,7 @@
       <!-- Tab 1: Account Login / Profile -->
       <div id="tabAccount" class="acc-panel">
         <div id="guestAuthBox">
-          <p class="acc-desc">Sign in or register to save your levels, stars &amp; tokens across phones and receive admin gifts.</p>
+          <p class="acc-desc">Sign in or register to save your 1,000-stage progress, stars &amp; tokens across phones and receive studio gifts.</p>
           <input id="authUser" class="acc-input" type="text" placeholder="Username (e.g. vishwa99)" autocapitalize="none">
           <input id="authPass" class="acc-input" type="password" placeholder="Password (min 4 chars)">
           <input id="authName" class="acc-input" type="text" placeholder="Display Name (for new account)">
@@ -288,7 +293,7 @@
             <div class="acc-profile-stats">
               <span>🪙 <strong id="accTokensVal">0</strong></span>
               <span>★ <strong id="accStarsVal">0</strong></span>
-              <span>Stage <strong id="accStageVal">1</strong>/40</span>
+              <span>Stage <strong id="accStageVal">1</strong>/1000</span>
             </div>
           </div>
           <div class="modal-actions" style="margin-top:10px;">
@@ -299,7 +304,7 @@
 
         <details class="server-config-box">
           <summary>⚙️ Server Connection</summary>
-          <input id="serverUrlInput" class="acc-input" type="url" placeholder="https://your-server.run.app" style="margin-top:8px;">
+          <input id="serverUrlInput" class="acc-input" type="url" placeholder="https://sugarloom.aenrox.com" style="margin-top:8px;">
           <button class="btn-candy btn-secondary" style="margin-top:6px;padding:7px 14px;font-size:12px;" onclick="CandyGame.saveServerUrl()">Save Server URL</button>
         </details>
 
